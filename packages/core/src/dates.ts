@@ -11,13 +11,13 @@ const MONTH_DAY = new RegExp(`\\b${MONTH}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b${
 const NUMERIC = /\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b/g;
 const ISO = /\b(\d{4})-(\d{2})-(\d{2})\b/g;
 
-interface WrittenDate {
+export interface WrittenDate {
   readonly day: number;
   readonly month: number;
   readonly year?: number | undefined;
 }
 
-function writtenDates(text: string): WrittenDate[] {
+export function writtenDates(text: string): WrittenDate[] {
   const month = (name: string | undefined) =>
     MONTHS.indexOf((name ?? '').slice(0, 3).toLowerCase()) + 1;
   const year = (digits: string | undefined) => (digits ? Number(digits) : undefined);

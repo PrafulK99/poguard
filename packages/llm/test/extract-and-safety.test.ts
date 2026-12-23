@@ -93,6 +93,74 @@ describe('extract', () => {
     });
   });
 
+  it('copies nothing when "everything as per PO" hides a changed quantity the LLM missed', async () => {
+    const text = 'PO-1043\n\nEverything is confirmed as per PO. Only change, 4800 carton boxes.';
+    const quote = 'Everything is confirmed as per PO';
+    // As in DEV08: the LLM names the item but gives no quantity, so code drops the line.
+    const answer = (qty: unknown) => ({
+      ...nothing,
+      confirms_po_as_is: { scope: 'all', lines: [], quote },
+      lines: [
+        {
+          item: { status: 'found', value: 'carton box', quote: 'carton boxes' },
+          qty,
+          uom: missing,
+          price: missing,
+          currency: missing,
+          delivery_date: missing,
+          substitution: { value: false, quote: null },
+        },
+      ],
+    });
+    const missed = await extract(new FakeProvider(() => answer(missing)), { ...email, text });
+    expect(missed).toMatchObject({
+      status: 'ok',
+      extraction: { confirms_po_as_is: { scope: 'none', lines: [], needsReview: true }, lines: [] },
+    });
+    const read = { status: 'found', value: '4800', quote: '4800' };
+    const correct = await extract(new FakeProvider(() => answer(read)), { ...email, text });
+    expect(correct).toMatchObject({
+      status: 'ok',
+      extraction: { confirms_po_as_is: { scope: 'all' }, lines: [{ qty: { value: '4800' } }] },
+    });
+  });
+
+  it.each([
+    ['a changed date', 'Everything as per PO, tape on 12 Jan.', '12 Jan', '2027-01-12'],
+    ['a dispatch date', 'Everything as per PO. We will dispatch on 4 January.', '4 January', null],
+  ])('copies nothing when "everything as per PO" hides %s the LLM missed', async (_name, text, written, date) => {
+    const quote = 'Everything as per PO';
+    const answer = (delivery: unknown) => ({
+      ...nothing,
+      confirms_po_as_is: { scope: 'all', lines: [], quote },
+      lines: [
+        {
+          item: { status: 'found', value: 'tape', quote: 'tape' },
+          qty: missing,
+          uom: missing,
+          price: missing,
+          currency: missing,
+          delivery_date: delivery,
+          substitution: { value: false, quote: null },
+        },
+      ],
+    });
+    const missed = await extract(new FakeProvider(() => answer(missing)), { ...email, text });
+    expect(missed).toMatchObject({
+      status: 'ok',
+      extraction: {
+        confirms_po_as_is: { scope: 'none', lines: [], needsReview: true, problem: expect.stringContaining(written.toLowerCase()) },
+        lines: [],
+      },
+    });
+    if (date === null) return;
+    const read = { status: 'found', value: date, quote: written };
+    expect(await extract(new FakeProvider(() => answer(read)), { ...email, text })).toMatchObject({
+      status: 'ok',
+      extraction: { confirms_po_as_is: { scope: 'all' }, lines: [{ delivery_date: { value: date } }] },
+    });
+  });
+
   it('reports an outage as a status', async () => {
     const down = new FakeProvider(() => new LlmUnavailableError('down'));
     expect(await extract(down, email)).toEqual({ status: 'unavailable', problem: 'down' });

@@ -1,17 +1,17 @@
 {
   "set": "B, dev-extra",
-  "runAt": "2026-12-23T11:37:02.349Z",
+  "runAt": "2026-12-23T19:57:19.529Z",
   "models": {
     "extraction": "openai/gpt-oss-120b",
     "safety": "openai/gpt-oss-20b"
   },
   "promptVersions": {
-    "extraction": "extraction-1",
+    "extraction": "extraction-3",
     "safety": "safety-1"
   },
   "totals": {
     "emails": {
-      "correct": 5,
+      "correct": 6,
       "total": 6
     },
     "fields": {
@@ -67,11 +67,11 @@
       },
       "currency": {
         "all": {
-          "correct": 3,
+          "correct": 4,
           "total": 4
         },
         "stated": {
-          "correct": 2,
+          "correct": 3,
           "total": 3
         }
       },
@@ -98,7 +98,7 @@
     },
     "inventedValues": {
       "correct": 0,
-      "total": 25
+      "total": 26
     },
     "missedLines": 0,
     "extraLines": 0,
@@ -139,7 +139,7 @@
         "total": 4
       },
       "substitution": {
-        "correct": 0,
+        "correct": 1,
         "total": 1
       },
       "currency": {
@@ -578,7 +578,7 @@
         "id": "EXT05",
         "category": "substitution",
         "title": "Different item offered",
-        "allCorrect": false,
+        "allCorrect": true,
         "fields": [
           {
             "field": "po_number",
@@ -619,9 +619,8 @@
             "field": "currency",
             "where": "line 1",
             "expected": "INR",
-            "actual": null,
-            "correct": false,
-            "problem": "The quote does not name this currency"
+            "actual": "INR",
+            "correct": true
           },
           {
             "field": "delivery_date",
@@ -693,10 +692,9 @@
                 "quote": "150"
               },
               "currency": {
-                "status": "ambiguous",
-                "value": null,
-                "quote": "rs",
-                "problem": "The quote does not name this currency"
+                "status": "found",
+                "value": "INR",
+                "quote": "rs"
               },
               "delivery_date": {
                 "status": "found",

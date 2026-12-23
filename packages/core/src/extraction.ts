@@ -9,6 +9,7 @@ import {
   wordsAppear,
 } from './email-text.ts';
 import { findPoNumbers, normalisePoNumber, withoutPoNumbers } from './po-number.ts';
+import { findUnaccounted } from './stated-numbers.ts';
 import { ASSUMED_COUNT_UNIT, findUnitWord, findUnitWordBeside, normaliseUnit } from './units.ts';
 
 export interface SupplierEmail {
@@ -110,10 +111,11 @@ const ambiguous = (quote: string | null, problem: string) =>
 
 /** Trusts nothing the LLM says until the email backs it up. */
 export function checkExtraction(raw: RawExtraction, email: SupplierEmail): CheckedExtraction {
+  const lines = raw.lines.map((line) => checkLine(line, email)).filter(hasStatedDetails);
   return {
     po_number: checkPoNumber(raw.po_number, email),
-    confirms_po_as_is: checkConfirms(raw.confirms_po_as_is, email),
-    lines: raw.lines.map((line) => checkLine(line, email)).filter(hasStatedDetails),
+    confirms_po_as_is: checkConfirms(raw.confirms_po_as_is, email, lines),
+    lines,
   };
 }
 
@@ -247,6 +249,7 @@ function withoutOtherNumbers(text: string, references: readonly string[]): strin
 function checkConfirms(
   { scope, lines, quote }: RawExtraction['confirms_po_as_is'],
   email: SupplierEmail,
+  extracted: readonly CheckedLine[],
 ): CheckedConfirms {
   if (scope === 'none') return { scope, lines: [], quote: null };
   const reject = (problem: string): CheckedConfirms => ({
@@ -274,5 +277,15 @@ function checkConfirms(
   }
   const unquoted = lines.filter((reference) => !referenceAppears(quote, reference));
   if (unquoted.length > 0) return reject(`Not named in the quote: ${unquoted.join(', ')}`);
+  // A change the LLM missed would be filled in from the PO, and could be accepted (DECISIONS E21, E22).
+  const valuesOf = (fields: readonly CheckedField[]) =>
+    fields.flatMap((field) => (field.status === 'found' ? [field.value] : []));
+  const unaccounted = findUnaccounted(email.text, email.receivedAt, {
+    numbers: valuesOf(extracted.flatMap(({ qty, price }) => [qty, price])),
+    dates: valuesOf(extracted.map((line) => line.delivery_date)),
+  });
+  if (unaccounted.length > 0) {
+    return reject(`No line accounts for this quantity, price or date: ${unaccounted.join(', ')}`);
+  }
   return { scope, lines, quote };
 }

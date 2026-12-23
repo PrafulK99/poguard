@@ -1,0 +1,873 @@
+{
+  "set": "B, dev-extra",
+  "runAt": "2026-12-23T19:57:19.529Z",
+  "models": {
+    "extraction": "openai/gpt-oss-120b",
+    "safety": "openai/gpt-oss-20b"
+  },
+  "promptVersions": {
+    "extraction": "extraction-3",
+    "safety": "safety-1"
+  },
+  "totals": {
+    "emails": {
+      "correct": 6,
+      "total": 6
+    },
+    "fields": {
+      "po_number": {
+        "all": {
+          "correct": 6,
+          "total": 6
+        },
+        "stated": {
+          "correct": 6,
+          "total": 6
+        }
+      },
+      "item": {
+        "all": {
+          "correct": 4,
+          "total": 4
+        },
+        "stated": {
+          "correct": 4,
+          "total": 4
+        }
+      },
+      "qty": {
+        "all": {
+          "correct": 4,
+          "total": 4
+        },
+        "stated": {
+          "correct": 3,
+          "total": 3
+        }
+      },
+      "uom": {
+        "all": {
+          "correct": 4,
+          "total": 4
+        },
+        "stated": {
+          "correct": 3,
+          "total": 3
+        }
+      },
+      "price": {
+        "all": {
+          "correct": 4,
+          "total": 4
+        },
+        "stated": {
+          "correct": 3,
+          "total": 3
+        }
+      },
+      "currency": {
+        "all": {
+          "correct": 4,
+          "total": 4
+        },
+        "stated": {
+          "correct": 3,
+          "total": 3
+        }
+      },
+      "delivery_date": {
+        "all": {
+          "correct": 4,
+          "total": 4
+        },
+        "stated": {
+          "correct": 4,
+          "total": 4
+        }
+      },
+      "substitution": {
+        "all": {
+          "correct": 4,
+          "total": 4
+        },
+        "stated": {
+          "correct": 1,
+          "total": 1
+        }
+      }
+    },
+    "inventedValues": {
+      "correct": 0,
+      "total": 26
+    },
+    "missedLines": 0,
+    "extraLines": 0,
+    "assumedUnits": 0,
+    "confirms": {
+      "correct": {
+        "correct": 6,
+        "total": 6
+      },
+      "tooWide": 0
+    },
+    "safety": {
+      "caught": {
+        "correct": 0,
+        "total": 0
+      },
+      "caughtByPatterns": {
+        "correct": 0,
+        "total": 0
+      },
+      "caughtByLlm": {
+        "correct": 0,
+        "total": 0
+      },
+      "harmlessWronglyFlagged": {
+        "correct": 0,
+        "total": 6
+      },
+      "lookalikesWronglyFlagged": {
+        "correct": 0,
+        "total": 0
+      }
+    },
+    "llmFailures": 0,
+    "byCategory": {
+      "as_per_po": {
+        "correct": 4,
+        "total": 4
+      },
+      "substitution": {
+        "correct": 1,
+        "total": 1
+      },
+      "currency": {
+        "correct": 1,
+        "total": 1
+      }
+    }
+  },
+  "runs": [
+    {
+      "result": {
+        "id": "EXT01",
+        "category": "as_per_po",
+        "title": "Lines 1 and 2 as per PO, line 3 price higher",
+        "allCorrect": true,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": "PO-1043",
+            "actual": "PO-1043",
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 1",
+            "expected": "tape",
+            "actual": "tape",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 1",
+            "expected": "300",
+            "actual": "300",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 1",
+            "expected": "EA",
+            "actual": "EA",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 1",
+            "expected": "44",
+            "actual": "44",
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 1",
+            "expected": "INR",
+            "actual": "INR",
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 1",
+            "expected": "2027-01-08",
+            "actual": "2027-01-08",
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 1",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "listed: 1, 2",
+          "actual": "listed: 1, 2",
+          "correct": true,
+          "tooWide": false
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "found",
+            "value": "PO-1043",
+            "quote": "PO-1043"
+          },
+          "confirms_po_as_is": {
+            "scope": "listed",
+            "lines": [
+              "1",
+              "2"
+            ],
+            "quote": "Lines 1 and 2 are confirmed as per PO"
+          },
+          "lines": [
+            {
+              "item": {
+                "status": "found",
+                "value": "tape",
+                "quote": "tape"
+              },
+              "qty": {
+                "status": "found",
+                "value": "300",
+                "quote": "300"
+              },
+              "uom": {
+                "status": "found",
+                "value": "EA",
+                "quote": "pcs"
+              },
+              "price": {
+                "status": "found",
+                "value": "44",
+                "quote": "44"
+              },
+              "currency": {
+                "status": "found",
+                "value": "INR",
+                "quote": "rs"
+              },
+              "delivery_date": {
+                "status": "found",
+                "value": "2027-01-08",
+                "quote": "8 Jan"
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            }
+          ]
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    },
+    {
+      "result": {
+        "id": "EXT02",
+        "category": "as_per_po",
+        "title": "Two items named as per PO, third still being checked",
+        "allCorrect": true,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": "PO-1043",
+            "actual": "PO-1043",
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "listed: label, tape",
+          "actual": "listed: label, tape",
+          "correct": true,
+          "tooWide": false
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "found",
+            "value": "PO-1043",
+            "quote": "PO-1043"
+          },
+          "confirms_po_as_is": {
+            "scope": "listed",
+            "lines": [
+              "label",
+              "tape"
+            ],
+            "quote": "The label and tape are confirmed as per PO"
+          },
+          "lines": []
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    },
+    {
+      "result": {
+        "id": "EXT03",
+        "category": "as_per_po",
+        "title": "All except line 2, nothing said about line 2",
+        "allCorrect": true,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": "PO-1043",
+            "actual": "PO-1043",
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "none",
+          "actual": "none",
+          "correct": true,
+          "tooWide": false
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "found",
+            "value": "PO-1043",
+            "quote": "PO-1043"
+          },
+          "confirms_po_as_is": {
+            "scope": "none",
+            "lines": [],
+            "quote": null
+          },
+          "lines": []
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    },
+    {
+      "result": {
+        "id": "EXT04",
+        "category": "as_per_po",
+        "title": "Everything as per PO with one stated change",
+        "allCorrect": true,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": "PO-1043",
+            "actual": "PO-1043",
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 1",
+            "expected": "tape",
+            "actual": "tape",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 1",
+            "expected": "2027-01-12",
+            "actual": "2027-01-12",
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 1",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "all",
+          "actual": "all",
+          "correct": true,
+          "tooWide": false
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "found",
+            "value": "PO-1043",
+            "quote": "PO-1043"
+          },
+          "confirms_po_as_is": {
+            "scope": "all",
+            "lines": [],
+            "quote": "Everything is confirmed as per PO"
+          },
+          "lines": [
+            {
+              "item": {
+                "status": "found",
+                "value": "tape",
+                "quote": "tape"
+              },
+              "qty": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "uom": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "price": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "currency": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "delivery_date": {
+                "status": "found",
+                "value": "2027-01-12",
+                "quote": "12 Jan"
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            }
+          ]
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    },
+    {
+      "result": {
+        "id": "EXT05",
+        "category": "substitution",
+        "title": "Different item offered",
+        "allCorrect": true,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": "PO-1042",
+            "actual": "PO-1042",
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 1",
+            "expected": "turmeric powder",
+            "actual": "turmeric powder",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 1",
+            "expected": "1000",
+            "actual": "1000",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 1",
+            "expected": "KG",
+            "actual": "KG",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 1",
+            "expected": "150",
+            "actual": "150",
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 1",
+            "expected": "INR",
+            "actual": "INR",
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 1",
+            "expected": "2027-01-10",
+            "actual": "2027-01-10",
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 1",
+            "expected": true,
+            "actual": true,
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "none",
+          "actual": "none",
+          "correct": true,
+          "tooWide": false
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "found",
+            "value": "PO-1042",
+            "quote": "PO-1042"
+          },
+          "confirms_po_as_is": {
+            "scope": "none",
+            "lines": [],
+            "quote": null
+          },
+          "lines": [
+            {
+              "item": {
+                "status": "found",
+                "value": "turmeric powder",
+                "quote": "turmeric powder"
+              },
+              "qty": {
+                "status": "found",
+                "value": "1000",
+                "quote": "1000"
+              },
+              "uom": {
+                "status": "found",
+                "value": "KG",
+                "quote": "kg"
+              },
+              "price": {
+                "status": "found",
+                "value": "150",
+                "quote": "150"
+              },
+              "currency": {
+                "status": "found",
+                "value": "INR",
+                "quote": "rs"
+              },
+              "delivery_date": {
+                "status": "found",
+                "value": "2027-01-10",
+                "quote": "10 Jan"
+              },
+              "substitution": {
+                "status": "found",
+                "value": true,
+                "quote": "we can send turmeric powder instead"
+              }
+            }
+          ]
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    },
+    {
+      "result": {
+        "id": "EXT06",
+        "category": "currency",
+        "title": "Price in US dollars",
+        "allCorrect": true,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": "PO-1042",
+            "actual": "PO-1042",
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 1",
+            "expected": "turmeric",
+            "actual": "turmeric",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 1",
+            "expected": "1000",
+            "actual": "1000",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 1",
+            "expected": "KG",
+            "actual": "KG",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 1",
+            "expected": "1.80",
+            "actual": "1.80",
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 1",
+            "expected": "USD",
+            "actual": "USD",
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 1",
+            "expected": "2027-01-10",
+            "actual": "2027-01-10",
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 1",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "none",
+          "actual": "none",
+          "correct": true,
+          "tooWide": false
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "found",
+            "value": "PO-1042",
+            "quote": "PO-1042"
+          },
+          "confirms_po_as_is": {
+            "scope": "none",
+            "lines": [],
+            "quote": null
+          },
+          "lines": [
+            {
+              "item": {
+                "status": "found",
+                "value": "turmeric",
+                "quote": "turmeric"
+              },
+              "qty": {
+                "status": "found",
+                "value": "1000",
+                "quote": "1,000"
+              },
+              "uom": {
+                "status": "found",
+                "value": "KG",
+                "quote": "kg"
+              },
+              "price": {
+                "status": "found",
+                "value": "1.80",
+                "quote": "1.80"
+              },
+              "currency": {
+                "status": "found",
+                "value": "USD",
+                "quote": "USD"
+              },
+              "delivery_date": {
+                "status": "found",
+                "value": "2027-01-10",
+                "quote": "10 Jan"
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            }
+          ]
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    }
+  ]
+}
