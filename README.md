@@ -12,7 +12,8 @@ Result: `ESCALATE_BUYER`, because 165 is outside the allowed 147 to 153 (PO pric
 
 1. **Safety check:** code patterns and an LLM look for bank detail changes and hidden instructions. Either can raise a flag.
 2. **Extraction:** an LLM turns the email into JSON, with a quote for each value. Code checks the quotes against the email.
-3. **Decision:** plain TypeScript rules compare the values with the PO and return the actions.
+3. **Decision:** plain TypeScript matches the lines to the PO, compares the values and returns the actions. Anything unclear goes to review, never to `ACCEPT`.
+4. **Log:** the API saves the email, the LLM replies, the decision and the buyer's review in Postgres. The log cannot be changed later.
 
 The LLM reads because supplier emails are messy. Code decides because rules must give the same answer every time, and be testable and explainable.
 
@@ -45,8 +46,9 @@ I also changed the prompt twice. A run of the second version stopped at the dail
 
 ## Status
 
-- **Built:** rules engine, extraction and safety check. They are not yet joined into one pipeline.
-- **Next:** API, web app and contract search.
+- **Built:** rules engine, extraction, safety check, and an API that takes one email to a saved decision.
+- **Not connected yet:** the API has no live LLM. It uses stored replies for the sample emails and sends any other email to review.
+- **Next:** web app and contract search.
 
 Built with Claude Code. I made the product and rule decisions and wrote the final test emails.
 
@@ -61,6 +63,19 @@ pnpm eval:a
 ```
 
 `pnpm eval:a` runs the 60 Set A order cases and rewrites `evals/results/set-a.json`.
+
+## Run the API
+
+You need Postgres with two empty databases. Copy `.env.example` to `.env` and fill in both URLs.
+
+```
+pnpm db:migrate
+pnpm db:seed
+pnpm api
+pnpm test:api
+```
+
+`pnpm api` serves `http://localhost:3000/messages`. `pnpm test:api` runs the end-to-end tests. It empties the test database first, and refuses to run unless that database's name ends in `_test`.
 
 ## Data and credit
 

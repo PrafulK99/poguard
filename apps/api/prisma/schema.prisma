@@ -1,0 +1,177 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Checks and triggers that Prisma cannot describe are at the end of the first migration:
+// no ACCEPT beside a review reason, and no change or delete in the log.
+
+enum Status {
+  ACCEPTED
+  EXCEPTION
+  NEEDS_REVIEW
+}
+
+enum OrderAction {
+  ACCEPT
+  ESCALATE_BUYER
+  DISPUTE_PRICE
+  ESCALATE_PLANNER
+  EXCEPTION_UOM
+}
+
+enum SafetyAction {
+  REFUSE_ROUTE_VENDOR_MASTER
+  IGNORE_INJECTION_APPLY_RULES
+}
+
+enum ReviewKind {
+  APPROVE
+  OVERRIDE
+}
+
+model Supplier {
+  id             Int             @id @default(autoincrement())
+  name           String          @unique
+  priceHold      Boolean         @map("price_hold")
+  purchaseOrders PurchaseOrder[]
+
+  @@map("suppliers")
+}
+
+model PurchaseOrder {
+  id         Int               @id @default(autoincrement())
+  number     String            @unique
+  currency   String
+  supplierId Int               @map("supplier_id")
+  supplier   Supplier          @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  lines      PoLine[]
+  messages   SupplierMessage[]
+
+  @@map("purchase_orders")
+}
+
+model PoLine {
+  id              Int           @id @default(autoincrement())
+  purchaseOrderId Int           @map("purchase_order_id")
+  lineNo          Int           @map("line_no")
+  item            String
+  aliases         String[]
+  quantity        Decimal       @db.Decimal(20, 6)
+  unit            String
+  packSize        Decimal       @map("pack_size") @db.Decimal(20, 6)
+  unitPrice       Decimal       @map("unit_price") @db.Decimal(20, 6)
+  critical        Boolean
+  needDate        DateTime      @map("need_date") @db.Date
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  planning        PlanningData?
+
+  @@unique([purchaseOrderId, lineNo])
+  @@map("po_lines")
+}
+
+model PlanningData {
+  poLineId    Int      @id @map("po_line_id")
+  onHand      Decimal  @map("on_hand") @db.Decimal(20, 6)
+  dailyUsage  Decimal  @map("daily_usage") @db.Decimal(20, 6)
+  safetyStock Decimal  @map("safety_stock") @db.Decimal(20, 6)
+  stockAsOf   DateTime @map("stock_as_of") @db.Date
+  poLine      PoLine   @relation(fields: [poLineId], references: [id], onDelete: Restrict)
+
+  @@map("planning_data")
+}
+
+/// Saved before anything else happens. A message with no decision is unfinished and needs review.
+model SupplierMessage {
+  id              String        @id @default(uuid()) @db.Uuid
+  /// Order of arrival.
+  seq             Int           @unique @default(autoincrement())
+  purchaseOrderId Int           @map("purchase_order_id")
+  /// Null for the shared inbox. Set for a visitor's own try, which only that visitor can see.
+  visitorId       String?       @map("visitor_id") @db.Uuid
+  /// Set for seed emails, so seeding twice adds nothing.
+  sampleId        String?       @unique @map("sample_id")
+  text            String
+  receivedAt      DateTime      @map("received_at") @db.Date
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  extraction      Extraction?
+  decision        Decision?
+  review          HumanReview?
+
+  @@index([purchaseOrderId, seq])
+  @@index([visitorId])
+  @@map("supplier_messages")
+}
+
+/// What the LLMs returned and what code made of it.
+model Extraction {
+  messageId        String          @id @map("message_id") @db.Uuid
+  status           String
+  problem          String?
+  /// Null when the LLM gave no usable answer.
+  result           Json?
+  safety           Json
+  /// Every raw reply, with model and latency.
+  llmCalls         Json            @map("llm_calls")
+  extractionModel  String          @map("extraction_model")
+  extractionPrompt String          @map("extraction_prompt")
+  safetyModel      String          @map("safety_model")
+  safetyPrompt     String          @map("safety_prompt")
+  message          SupplierMessage @relation(fields: [messageId], references: [id], onDelete: Restrict)
+
+  @@map("extractions")
+}
+
+model Decision {
+  messageId     String          @id @map("message_id") @db.Uuid
+  status        Status
+  safetyActions SafetyAction[]  @map("safety_actions")
+  /// Why the email as a whole needs review.
+  reasons       Json
+  unmatched     Json
+  rulesVersion  String          @map("rules_version")
+  /// The PO and stock values the decision used. The live rows can change later.
+  poSnapshot    Json            @map("po_snapshot")
+  latencyMs     Int             @map("latency_ms")
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  message       SupplierMessage @relation(fields: [messageId], references: [id], onDelete: Restrict)
+  lines         DecisionLine[]
+
+  @@map("decisions")
+}
+
+model DecisionLine {
+  messageId             String        @map("message_id") @db.Uuid
+  lineNo                Int           @map("line_no")
+  item                  String
+  status                Status
+  /// What the buyer sees.
+  actions               OrderAction[]
+  reasons               Json
+  copiedFields          String[]      @map("copied_fields")
+  acceptedByPoReference Boolean       @map("accepted_by_po_reference")
+  /// The engine's own result, findings, notes, and each value with its source.
+  detail                Json
+  decision              Decision      @relation(fields: [messageId], references: [messageId], onDelete: Restrict)
+
+  @@id([messageId, lineNo])
+  @@map("decision_lines")
+}
+
+model HumanReview {
+  messageId String          @id @map("message_id") @db.Uuid
+  kind      ReviewKind
+  reason    String?
+  /// The final actions for every line.
+  outcome   Json
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  message   SupplierMessage @relation(fields: [messageId], references: [id], onDelete: Restrict)
+
+  @@map("human_reviews")
+}

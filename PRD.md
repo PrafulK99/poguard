@@ -157,6 +157,9 @@ These names match Heizen's public eval set.
 - If the confirmed quantity is under 50% of the ordered quantity, set `NEEDS_REVIEW`, even when the engine returns `ACCEPT`. Exactly 50% does not trigger it
 - Compare in the PO unit, after converting `CS`. Skip this check when quantity could not be compared
 - This is not part of the engine or the Set A score
+- `NEEDS_REVIEW` always beats `ACCEPT`. A line is accepted only when nothing on the line or in the email needs review
+- Mark accepted lines that use copied PO values as "accepted by PO reference", so buyers can filter and check them
+- Every reply after the first for the same PO gets `NEEDS_REVIEW`. Visitor submissions stand alone
 
 ### Contract lookup (Phase 5)
 - 8-10 synthetic contracts, split by clause
@@ -174,7 +177,7 @@ These names match Heizen's public eval set.
 - Render supplier text as plain text, never as HTML
 
 ### Decision log
-- Append-only: input, extraction, model, prompt version, rules version, actions, clause, human decision, latency
+- Append-only: input, extraction, raw LLM replies, model, prompt version, rules version, PO and stock values used, actions, clause, human decision, latency
 
 ### Public demo protection
 - Rate limit per IP, plus a daily cap on LLM calls
@@ -204,15 +207,15 @@ data/heizen/     Heizen eval set, unmodified, with attribution
 data/seed/       sample suppliers, POs, emails, contracts
 ```
 
-**Tables:** `suppliers`, `purchase_orders`, `po_lines`, `planning_data`, `contracts`, `contract_clauses`, `supplier_messages`, `extractions`, `decisions`, `human_reviews`, `eval_runs`, `eval_results`
+**Tables:** `suppliers`, `purchase_orders`, `po_lines`, `planning_data`, `contracts`, `contract_clauses`, `supplier_messages`, `extractions`, `decisions`, `decision_lines`, `human_reviews`, `eval_runs`, `eval_results`
 
 **API**
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/messages` | Inbox, with filters |
+| GET | `/messages` | Inbox, with filters: `needs_you`, `accepted`, `done`, `accepted_by_po_reference` |
 | GET | `/messages/:id` | Full detail and evidence |
-| POST | `/messages` | Submit your own email |
+| POST | `/messages` | Submit your own email. Needs an `x-visitor-id` header with a random UUID, which keeps it private to that visitor |
 | POST | `/messages/:id/review` | Approve or override |
 | GET | `/evals/latest` | Eval results |
 | GET | `/health` | Health check |

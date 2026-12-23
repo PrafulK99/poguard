@@ -1,0 +1,100 @@
+import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
+import type { OrderAction } from '@poguard/core';
+import { z } from 'zod';
+import { toJson, type Database } from '../database.ts';
+import { Prisma } from '../generated/prisma/client.ts';
+import { DATABASE } from '../tokens.ts';
+
+const ORDER_ACTIONS = [
+  'ACCEPT',
+  'ESCALATE_BUYER',
+  'DISPUTE_PRICE',
+  'ESCALATE_PLANNER',
+  'EXCEPTION_UOM',
+] as const satisfies readonly OrderAction[];
+
+const actionsSchema = z
+  .array(z.enum(ORDER_ACTIONS))
+  .min(1)
+  .refine((actions) => new Set(actions).size === actions.length, 'must not repeat an action')
+  .refine((actions) => !actions.includes('ACCEPT') || actions.length === 1, 'ACCEPT must be the only action');
+
+export const reviewSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('APPROVE') }),
+  z.strictObject({
+    kind: z.literal('OVERRIDE'),
+    reason: z.string().trim().min(1).max(1_000),
+    lines: z
+      .array(z.strictObject({ lineNo: z.int().positive(), actions: actionsSchema }))
+      .min(1)
+      .refine((lines) => new Set(lines.map(({ lineNo }) => lineNo)).size === lines.length, 'must not repeat a line'),
+  }),
+]);
+export type ReviewInput = z.output<typeof reviewSchema>;
+
+/** Stores what a person decided. The first decision is never changed, and safety actions always stay. */
+@Injectable()
+export class Reviews {
+  readonly #db: Database;
+
+  constructor(@Inject(DATABASE) db: Database) {
+    this.#db = db;
+  }
+
+  async save(messageId: string, review: ReviewInput): Promise<void> {
+    const { decision, purchaseOrder } = await this.#db.supplierMessage.findUniqueOrThrow({
+      where: { id: messageId },
+      include: {
+        decision: { include: { lines: { orderBy: { lineNo: 'asc' } } } },
+        purchaseOrder: { include: { lines: { orderBy: { lineNo: 'asc' } } } },
+      },
+    });
+    // An interrupted message has no decided lines, so all its PO lines are still open.
+    const decided = decision?.lines ?? purchaseOrder.lines.map(({ lineNo }) => ({ lineNo, status: 'NEEDS_REVIEW', actions: [] }));
+
+    const outcome = review.kind === 'APPROVE' ? approve(decision?.status, decided) : override(decided, review.lines);
+    try {
+      await this.#db.humanReview.create({
+        data: {
+          messageId,
+          kind: review.kind,
+          reason: review.kind === 'OVERRIDE' ? review.reason : null,
+          outcome: toJson(outcome),
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('This message already has a review');
+      }
+      throw error;
+    }
+  }
+}
+
+interface DecidedLine {
+  readonly lineNo: number;
+  readonly status: string;
+  readonly actions: readonly OrderAction[];
+}
+
+/** Approving means agreeing with the actions shown, so there must be some for every line. */
+function approve(status: string | undefined, lines: readonly DecidedLine[]) {
+  if (status === undefined || status === 'NEEDS_REVIEW') {
+    throw new BadRequestException('This order needs review, so choose the actions and give a reason');
+  }
+  return lines.map(({ lineNo, actions }) => ({ lineNo, actions }));
+}
+
+/** Lines left out keep their actions, except those that need review. A person must decide each of them. */
+function override(lines: readonly DecidedLine[], chosen: readonly { lineNo: number; actions: OrderAction[] }[]) {
+  const unknown = chosen.filter(({ lineNo }) => !lines.some((line) => line.lineNo === lineNo));
+  if (unknown.length > 0) {
+    throw new BadRequestException(`Not on this PO: line ${unknown.map(({ lineNo }) => lineNo).join(', ')}`);
+  }
+  const actionsFor = new Map(chosen.map(({ lineNo, actions }) => [lineNo, actions]));
+  const open = lines.filter(({ lineNo, status }) => status === 'NEEDS_REVIEW' && !actionsFor.has(lineNo));
+  if (open.length > 0) {
+    throw new BadRequestException(`Still needs a decision: line ${open.map(({ lineNo }) => lineNo).join(', ')}`);
+  }
+  return lines.map(({ lineNo, actions }) => ({ lineNo, actions: actionsFor.get(lineNo) ?? actions }));
+}

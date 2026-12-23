@@ -1,0 +1,31 @@
+{
+  "name": "@poguard/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "prisma generate",
+    "typecheck": "prisma generate && tsc -p . --noEmit",
+    "build": "prisma generate && tsc -p tsconfig.build.json",
+    "test": "prisma generate && vitest run",
+    "migrate": "node --env-file-if-exists=../../.env node_modules/prisma/build/index.js migrate deploy",
+    "seed": "pnpm build && node --env-file-if-exists=../../.env dist/seed/run.js",
+    "start": "pnpm build && node --env-file-if-exists=../../.env dist/main.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/core": "^12.7.6",
+    "@nestjs/platform-express": "^12.7.6",
+    "@poguard/core": "workspace:*",
+    "@poguard/llm": "workspace:*",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "^12.7.6",
+    "prisma": "7.10.1"
+  }
+}
