@@ -168,3 +168,12 @@ These were chosen under that rule, not decided one by one. None affects a Set A 
 `lines` holds each line as the email names it, such as `"1"` or `"A-1"`. Code matches it to a PO line number or item, so the LLM never picks the PO line.
 
 No product questions are open.
+
+## 4. Set B dev label changes
+
+These were made before the first LLM run:
+
+- **DEV08, line 2 item:** changed from "label roll" to "label", because the email says "labels" and never "label roll". Items are recorded as the email names them, in the singular.
+- **EXT02:** the first draft was in Hinglish. During label review, Praful asked for it in plain English, with the label and tape as per PO and the carton still being checked. The email and its label were rewritten together.
+
+The other dev label changes follow rules above: D14 for the scope in DEV16 and DEV20, also before the first run, and E20 for the line 1 units in DEV08 and DEV09, after it.
