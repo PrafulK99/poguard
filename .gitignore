@@ -9,3 +9,6 @@ coverage/
 # LLM replies and held-out case details contain email text
 evals/.cache/
 evals/results/private/
+
+# Built by "prisma generate"
+apps/api/src/generated/

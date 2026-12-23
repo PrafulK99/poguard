@@ -107,7 +107,8 @@ These names match Heizen's public eval set.
 **US-4 Try your own email.** As a visitor, I paste a supplier reply and see the result.
 - Visitor picks a sample PO, then pastes text (max 4,000 characters)
 - Shows the result. If an LLM is unavailable, says so clearly and shows `NEEDS_REVIEW` with any safety flags raised by the code patterns, never `ACCEPT`
-- Visitors only see their own submissions
+- Visitors only see their own submissions, and their own reviews of the shared samples. An anonymous session cookie identifies them
+- Every visitor email counts as received on the demo date, 23 Dec 2026. The screen shows this date
 
 **US-5 Evals.** As an engineer, I can see how accurate the system is.
 - Shows every metric in section 9, with run date and model
@@ -157,6 +158,10 @@ These names match Heizen's public eval set.
 - If the confirmed quantity is under 50% of the ordered quantity, set `NEEDS_REVIEW`, even when the engine returns `ACCEPT`. Exactly 50% does not trigger it
 - Compare in the PO unit, after converting `CS`. Skip this check when quantity could not be compared
 - This is not part of the engine or the Set A score
+- `NEEDS_REVIEW` always beats `ACCEPT`. A line is accepted only when nothing on the line or in the email needs review
+- Mark accepted lines that use copied PO values as "accepted by PO reference", so buyers can filter and check them
+- Every reply after the first for the same PO gets `NEEDS_REVIEW`. Visitor submissions stand alone
+- If a visitor picked the PO and the email names none, use the picked PO and add a note. If the text may name an order that the LLM missed, set `NEEDS_REVIEW`
 
 ### Contract lookup (Phase 5)
 - 8-10 synthetic contracts, split by clause
@@ -174,12 +179,12 @@ These names match Heizen's public eval set.
 - Render supplier text as plain text, never as HTML
 
 ### Decision log
-- Append-only: input, extraction, model, prompt version, rules version, actions, clause, human decision, latency
+- Append-only: input, extraction, raw LLM replies, model, prompt version, rules version, PO and stock values used, actions, clause, human decision, latency
 
 ### Public demo protection
 - Rate limit per IP, plus a daily cap on LLM calls
 - Sample cases use stored results, so the demo still works when the quota runs out
-- Visitor submissions are deleted after 24 hours
+- Visitor submissions and reviews are deleted after 24 hours. The shared samples and their logs are never deleted
 - Tell visitors not to paste confidential data
 
 ## 8. Technical design
@@ -204,15 +209,15 @@ data/heizen/     Heizen eval set, unmodified, with attribution
 data/seed/       sample suppliers, POs, emails, contracts
 ```
 
-**Tables:** `suppliers`, `purchase_orders`, `po_lines`, `planning_data`, `contracts`, `contract_clauses`, `supplier_messages`, `extractions`, `decisions`, `human_reviews`, `eval_runs`, `eval_results`
+**Tables:** `suppliers`, `purchase_orders`, `po_lines`, `planning_data`, `contracts`, `contract_clauses`, `supplier_messages`, `extractions`, `decisions`, `decision_lines`, `human_reviews`, `eval_runs`, `eval_results`
 
 **API**
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/messages` | Inbox, with filters |
+| GET | `/messages` | Inbox, with filters: `needs_you`, `accepted`, `done`, `accepted_by_po_reference` |
 | GET | `/messages/:id` | Full detail and evidence |
-| POST | `/messages` | Submit your own email |
+| POST | `/messages` | Submit your own email. Only that visitor can see it |
 | POST | `/messages/:id/review` | Approve or override |
 | GET | `/evals/latest` | Eval results |
 | GET | `/health` | Health check |

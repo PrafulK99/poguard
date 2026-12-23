@@ -29,3 +29,20 @@ export {
   type PatternHit,
   type SafetyFlag,
 } from './safety.ts';
+export { decideOrder } from './order/decide-order.ts';
+export type {
+  EmailReasonCode,
+  LineDecision,
+  LineReasonCode,
+  OrderDecision,
+  OrderInput,
+  OrderNote,
+  PurchaseOrder,
+  PurchaseOrderLine,
+  ReviewReason,
+  SafetyOutcome,
+  SourcedValue,
+  Status,
+  StockPlan,
+  ValueField,
+} from './order/types.ts';

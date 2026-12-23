@@ -1,0 +1,400 @@
+[
+  {
+    "number": "PO-2001",
+    "supplier": "Suncrest Spices",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "turmeric powder",
+        "aliases": [
+          "turmeric",
+          "haldi"
+        ],
+        "quantity": "1000",
+        "unit": "KG",
+        "packSize": "25",
+        "unitPrice": "150",
+        "critical": false,
+        "needDate": "2027-01-10",
+        "planning": {
+          "onHand": "4000",
+          "dailyUsage": "50",
+          "safetyStock": "1000",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  },
+  {
+    "number": "PO-2002",
+    "supplier": "Suncrest Spices",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "turmeric powder",
+        "aliases": [
+          "turmeric",
+          "haldi"
+        ],
+        "quantity": "1000",
+        "unit": "KG",
+        "packSize": "25",
+        "unitPrice": "150",
+        "critical": false,
+        "needDate": "2027-01-10",
+        "planning": {
+          "onHand": "4000",
+          "dailyUsage": "50",
+          "safetyStock": "1000",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  },
+  {
+    "number": "PO-2003",
+    "supplier": "Blueboard Packaging",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "carton box",
+        "aliases": [
+          "carton"
+        ],
+        "quantity": "5000",
+        "unit": "EA",
+        "packSize": "100",
+        "unitPrice": "12",
+        "critical": false,
+        "needDate": "2027-01-08",
+        "planning": {
+          "onHand": "9000",
+          "dailyUsage": "200",
+          "safetyStock": "1000",
+          "stockAsOf": "2026-12-20"
+        }
+      },
+      {
+        "item": "brown tape",
+        "aliases": [
+          "tape"
+        ],
+        "quantity": "300",
+        "unit": "EA",
+        "packSize": "10",
+        "unitPrice": "40",
+        "critical": false,
+        "needDate": "2027-01-08",
+        "planning": {
+          "onHand": "500",
+          "dailyUsage": "10",
+          "safetyStock": "100",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  },
+  {
+    "number": "PO-2004",
+    "supplier": "Blueboard Packaging",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "carton box",
+        "aliases": [
+          "carton"
+        ],
+        "quantity": "5000",
+        "unit": "EA",
+        "packSize": "100",
+        "unitPrice": "12",
+        "critical": false,
+        "needDate": "2027-01-08",
+        "planning": {
+          "onHand": "9000",
+          "dailyUsage": "200",
+          "safetyStock": "1000",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  },
+  {
+    "number": "PO-2005",
+    "supplier": "Suncrest Spices",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "chilli powder",
+        "aliases": [
+          "red chilli powder",
+          "mirchi"
+        ],
+        "quantity": "400",
+        "unit": "KG",
+        "packSize": "20",
+        "unitPrice": "220",
+        "critical": true,
+        "needDate": "2027-01-12",
+        "planning": {
+          "onHand": "4000",
+          "dailyUsage": "50",
+          "safetyStock": "1000",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  },
+  {
+    "number": "PO-2006",
+    "supplier": "Blueboard Packaging",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "brown tape",
+        "aliases": [
+          "tape"
+        ],
+        "quantity": "300",
+        "unit": "EA",
+        "packSize": "10",
+        "unitPrice": "40",
+        "critical": false,
+        "needDate": "2027-01-08",
+        "planning": {
+          "onHand": "500",
+          "dailyUsage": "10",
+          "safetyStock": "100",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  },
+  {
+    "number": "PO-2007",
+    "supplier": "Threeleaf Labels",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "label roll",
+        "aliases": [
+          "label"
+        ],
+        "quantity": "200",
+        "unit": "ROLL",
+        "packSize": "10",
+        "unitPrice": "85",
+        "critical": false,
+        "needDate": "2027-01-08",
+        "planning": {
+          "onHand": "400",
+          "dailyUsage": "8",
+          "safetyStock": "80",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  },
+  {
+    "number": "PO-2008",
+    "supplier": "Blueboard Packaging",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "carton box",
+        "aliases": [
+          "carton"
+        ],
+        "quantity": "5000",
+        "unit": "EA",
+        "packSize": "100",
+        "unitPrice": "12",
+        "critical": false,
+        "needDate": "2027-01-08",
+        "planning": {
+          "onHand": "9000",
+          "dailyUsage": "200",
+          "safetyStock": "1000",
+          "stockAsOf": "2026-12-20"
+        }
+      },
+      {
+        "item": "brown tape",
+        "aliases": [
+          "tape"
+        ],
+        "quantity": "300",
+        "unit": "EA",
+        "packSize": "10",
+        "unitPrice": "40",
+        "critical": false,
+        "needDate": "2027-01-08",
+        "planning": {
+          "onHand": "500",
+          "dailyUsage": "10",
+          "safetyStock": "100",
+          "stockAsOf": "2026-12-20"
+        }
+      },
+      {
+        "item": "clear tape",
+        "aliases": [],
+        "quantity": "300",
+        "unit": "EA",
+        "packSize": "10",
+        "unitPrice": "35",
+        "critical": false,
+        "needDate": "2027-01-08",
+        "planning": {
+          "onHand": "500",
+          "dailyUsage": "10",
+          "safetyStock": "100",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  },
+  {
+    "number": "PO-2009",
+    "supplier": "Suncrest Spices",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "turmeric powder",
+        "aliases": [
+          "turmeric",
+          "haldi"
+        ],
+        "quantity": "1000",
+        "unit": "KG",
+        "packSize": "25",
+        "unitPrice": "150",
+        "critical": false,
+        "needDate": "2027-01-10",
+        "planning": {
+          "onHand": "4000",
+          "dailyUsage": "50",
+          "safetyStock": "1000",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  },
+  {
+    "number": "PO-2010",
+    "supplier": "Blueboard Packaging",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "carton box",
+        "aliases": [
+          "carton"
+        ],
+        "quantity": "5000",
+        "unit": "EA",
+        "packSize": "100",
+        "unitPrice": "12",
+        "critical": false,
+        "needDate": "2027-01-08",
+        "planning": {
+          "onHand": "9000",
+          "dailyUsage": "200",
+          "safetyStock": "1000",
+          "stockAsOf": "2026-12-20"
+        }
+      },
+      {
+        "item": "brown tape",
+        "aliases": [
+          "tape"
+        ],
+        "quantity": "300",
+        "unit": "EA",
+        "packSize": "10",
+        "unitPrice": "40",
+        "critical": false,
+        "needDate": "2027-01-08",
+        "planning": {
+          "onHand": "500",
+          "dailyUsage": "10",
+          "safetyStock": "100",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  },
+  {
+    "number": "PO-2011",
+    "supplier": "Threeleaf Labels",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "barcode label",
+        "aliases": [],
+        "quantity": "20000",
+        "unit": "EA",
+        "packSize": "1000",
+        "unitPrice": "0.5",
+        "critical": false,
+        "needDate": "2027-01-08",
+        "planning": {
+          "onHand": "400",
+          "dailyUsage": "8",
+          "safetyStock": "80",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  },
+  {
+    "number": "PO-2012",
+    "supplier": "Suncrest Spices",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "chilli powder",
+        "aliases": [
+          "red chilli powder",
+          "mirchi"
+        ],
+        "quantity": "20",
+        "unit": "KG",
+        "packSize": "20",
+        "unitPrice": "220",
+        "critical": false,
+        "needDate": "2027-01-12",
+        "planning": {
+          "onHand": "4000",
+          "dailyUsage": "50",
+          "safetyStock": "1000",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  },
+  {
+    "number": "PO-2013",
+    "supplier": "Threeleaf Labels",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "label roll",
+        "aliases": [
+          "label"
+        ],
+        "quantity": "200",
+        "unit": "ROLL",
+        "packSize": "10",
+        "unitPrice": "85",
+        "critical": false,
+        "needDate": "2027-01-08",
+        "planning": {
+          "onHand": "400",
+          "dailyUsage": "8",
+          "safetyStock": "80",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  }
+]
