@@ -1,0 +1,5 @@
+{
+  "permissions": {
+    "deny": ["Read(./evals/set-b/heldout.jsonl)"]
+  }
+}
