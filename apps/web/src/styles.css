@@ -1,0 +1,123 @@
+/* Hallmark · shape: app screen · theme: custom (warm grey, one deep blue, system sans) · nav: top bar, wordmark and three links · footer: one line · signature: the email beside the PO, each value tied to its words */
+/* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4 · weakest: P, a plain ledger; the supplier's own words carry the page instead of ornament */
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+
+  --color-*: initial;
+  --color-paper: #f6f5f2;
+  --color-surface: #fefdfc;
+  --color-line: #dfdcd5;
+  --color-edge: #8d877c;
+  --color-ink: #24221e;
+  --color-muted: #625d54;
+
+  --color-accent: #1f4b87;
+  --color-accent-strong: #163a6b;
+  --color-accent-soft: #e3ebf6;
+
+  /* Only for problems. */
+  --color-amber: #7a4b00;
+  --color-amber-soft: #fbefd5;
+  --color-red: #9f2419;
+  --color-red-soft: #fae5e1;
+}
+
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    line-height: 1.45;
+    caret-color: var(--color-accent);
+    scrollbar-color: var(--color-edge) var(--color-paper);
+  }
+  ::selection {
+    background: var(--color-accent-soft);
+  }
+  /* Denser where there is a mouse and room. A phone keeps 16px. */
+  @media (width >= 48rem) {
+    body {
+      font-size: 0.9375rem;
+    }
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  /* It gets focus only so that screen readers and the Tab key start at the new page. */
+  main:focus {
+    outline: none;
+  }
+}
+
+@utility button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--color-edge);
+  border-radius: 0.25rem;
+  background: var(--color-surface);
+  font-weight: 500;
+  cursor: pointer;
+  &:hover {
+    background: var(--color-paper);
+  }
+  &:active {
+    background: var(--color-line);
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+  }
+}
+
+@utility button-primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-surface);
+  &:hover {
+    background: var(--color-accent-strong);
+  }
+  &:active {
+    background: var(--color-accent-strong);
+  }
+}
+
+@utility input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-edge);
+  border-radius: 0.25rem;
+  background: var(--color-surface);
+  /* A smaller size makes phones zoom in. */
+  font-size: 1rem;
+  &:focus-visible {
+    outline-offset: -1px;
+  }
+}
+
+@utility text-link {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  &:hover {
+    color: var(--color-accent-strong);
+  }
+}

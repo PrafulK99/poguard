@@ -176,6 +176,8 @@ model HumanReview {
   visitorId String          @map("visitor_id") @db.Uuid
   kind      ReviewKind
   reason    String?
+  /// The draft reply as the buyer left it. It is never sent.
+  reply     String?
   /// The final actions for every line.
   outcome   Json
   createdAt DateTime        @default(dbgenerated("statement_timestamp()")) @map("created_at") @db.Timestamptz(3)

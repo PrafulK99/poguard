@@ -22,6 +22,11 @@ import { resolveValues, type ResolvedValues } from './values.ts';
 type EmailReason = ReviewReason<EmailReasonCode>;
 type LineReason = ReviewReason<LineReasonCode>;
 
+const FLAG_MESSAGES: Readonly<Record<string, string>> = {
+  bank_change: 'The email asks to change bank details.',
+  injection: 'The email contains instructions aimed at an AI.',
+};
+
 /**
  * Turns one supplier reply into one decision for each PO line. Pure: no network, database or clock.
  *
@@ -44,8 +49,8 @@ export function decideOrder(input: OrderInput, rules: RuleSettings = DEFAULT_RUL
   const lines = po.lines.map((line) => {
     const match = matched.lines.find((candidate) => candidate.po === line);
     return match === undefined
-      ? finishLine(line, NOT_COMPARED, reasons)
-      : finishLine(line, decideLine(match, po.currency, claimQuote, rules), reasons);
+      ? finishLine(line, NOT_COMPARED, reasons, [])
+      : finishLine(line, decideLine(match, po.currency, claimQuote, rules), reasons, match.extracted);
   });
 
   return {
@@ -66,7 +71,7 @@ function emailReasons(input: OrderInput): EmailReason[] {
   const { po, extraction, safety, hasEarlierReply } = input;
   const reasons: EmailReason[] = [];
   if (safety.flags.length > 0 || safety.actions.length > 0) {
-    reasons.push({ code: 'SAFETY_FLAG', message: `The safety check raised: ${safety.flags.join(', ') || 'an action'}.` });
+    reasons.push({ code: 'SAFETY_FLAG', message: safety.flags.map((flag) => FLAG_MESSAGES[flag] ?? 'The safety check raised a flag.').join(' ') || 'The safety check raised a flag.' });
   }
   // `blocksAccept` is checked on its own too, so a new kind of failure cannot slip through.
   if (safety.llm.status !== 'ok' || (safety.blocksAccept && reasons.length === 0)) {
@@ -112,6 +117,16 @@ function claimReasons({ confirms_po_as_is: claim }: CheckedExtraction): EmailRea
     ? [{ code: 'PO_REFERENCE_REJECTED', message: `"As per PO" was not accepted: ${claim.problem ?? 'it needs review'}.` }]
     : [];
 }
+
+const FIELD_NAMES: Readonly<Record<string, string>> = {
+  'po.quantity': 'quantity',
+  'po.packSize': 'pack size',
+  'po.unitPrice': 'unit price',
+  'po.unit': 'unit',
+  'confirmation.quantity': 'quantity',
+  'confirmation.unitPrice': 'unit price',
+  'confirmation.unit': 'unit',
+};
 
 /** What is known about a line before the reasons about the whole email are added. */
 interface LineResult {
@@ -213,9 +228,11 @@ function decideLine(
   );
   if (decision.status === 'INVALID_INPUT') {
     reasons.push(
-      ...decision.issues.map(({ path, message }): LineReason => ({
+      ...decision.issues.map(({ path }): LineReason => ({
         code: path.startsWith('po.') ? 'PO_DATA_INVALID' : 'VALUE_INVALID',
-        message: `${path} ${message}.`,
+        message: path.startsWith('po.')
+          ? `The PO has a value that cannot be used: ${FIELD_NAMES[path] ?? 'unknown field'}.`
+          : `The email has a value that cannot be used: ${FIELD_NAMES[path] ?? 'unknown field'}.`,
       })),
     );
     return result(null);
@@ -239,7 +256,12 @@ function isUnderHalf(po: PurchaseOrderLine, quantity: string, unit: string, rule
 }
 
 /** The one place where ACCEPT can survive. */
-function finishLine(po: PurchaseOrderLine, line: LineResult, email: readonly EmailReason[]): LineDecision {
+function finishLine(
+  po: PurchaseOrderLine,
+  line: LineResult,
+  email: readonly EmailReason[],
+  stated: LineDecision['stated'],
+): LineDecision {
   const engineActions = line.engine?.actions ?? null;
   const exceptions = (engineActions ?? []).filter((action) => action !== 'ACCEPT');
   const reasons = [...line.reasons];
@@ -263,6 +285,7 @@ function finishLine(po: PurchaseOrderLine, line: LineResult, email: readonly Ema
     reasons,
     values: line.resolved.values,
     substitute: line.substitute,
+    stated,
     copiedFields: copied,
     acceptedByPoReference: isAccepted && copied.length > 0,
   };

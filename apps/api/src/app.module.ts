@@ -7,12 +7,14 @@ import {
   type OnApplicationShutdown,
 } from '@nestjs/common';
 import type { Database } from './database.ts';
+import { EvalsController } from './evals/evals.controller.ts';
 import { HealthController } from './health.controller.ts';
 import type { Llm } from './llm/choose-provider.ts';
 import { Inbox } from './messages/inbox.ts';
 import { MessagesController } from './messages/messages.controller.ts';
 import { Pipeline } from './messages/pipeline.ts';
 import { Reviews } from './messages/reviews.ts';
+import { PurchaseOrdersController } from './purchase-orders.controller.ts';
 import { DATABASE, LLM, SECURE_COOKIE } from './tokens.ts';
 import { identifyVisitor } from './visitor.ts';
 
@@ -36,7 +38,7 @@ export class AppModule implements NestModule, OnApplicationShutdown {
   static with({ db, llm, secureCookie }: AppOptions): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, MessagesController],
+      controllers: [HealthController, MessagesController, PurchaseOrdersController, EvalsController],
       providers: [
         { provide: DATABASE, useValue: db },
         { provide: LLM, useValue: llm },

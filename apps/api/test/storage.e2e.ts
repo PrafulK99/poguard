@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { SamplePurchaseOrders } from '../src/contract.ts';
 import { connect } from '../src/database.ts';
 import { DEMO_DATE } from '../src/demo-date.ts';
 import type { Prisma } from '../src/generated/prisma/client.ts';
@@ -188,6 +189,18 @@ describe('seed data', () => {
       const actual = { status: saved.decision?.status, lines: saved.decision?.lines.map(({ actions }) => actions) };
       expect(actual, id).toEqual(expected);
     }
+  });
+
+  it('gives visitors the sample POs with examples, but never the stored answers', async () => {
+    const { status, body } = await app.call('GET', '/purchase-orders');
+    expect(status).toBe(200);
+    const { purchaseOrders, ...rest } = body as SamplePurchaseOrders;
+    expect(rest).toEqual({ demoDate: DEMO_DATE, liveLlm: false });
+    expect(purchaseOrders.map(({ number }) => number)).toEqual(readSeedData().purchaseOrders.map(({ number }) => number));
+    expect(purchaseOrders[0]).toMatchObject({ supplier: 'Suncrest Spices', lines: [{ quantity: '1000', unitPrice: '150', needDate: '2027-01-10' }] });
+    const examples = purchaseOrders.flatMap((po) => po.examples);
+    expect(examples).toHaveLength(readSeedData().emails.length);
+    for (const example of examples) expect(Object.keys(example)).toEqual(['id', 'title', 'text']);
   });
 
   it('sends unknown text to review, with the flags that code can find', async () => {

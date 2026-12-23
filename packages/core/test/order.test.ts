@@ -430,3 +430,27 @@ describe('delivery and stock', () => {
     expect(codes(on('2027-03-05', { ...late, planning: { ...plan, stockAsOf: 'soon' } }).reasons)).toEqual(['PO_DATA_INVALID']);
   });
 });
+
+describe('what the email said about a line', () => {
+  it('stays with the line when it cannot be decided, so the buyer can see the words', () => {
+    const [unclearLine] = one(tape, { qty: unclear }).lines;
+    expect(unclearLine?.values.quantity).toBeUndefined();
+    expect(unclearLine?.stated[0]?.qty.quote).toBe('x');
+    const split = run(po(tape), reply([stated(tape, { qty: found('150') }), stated(tape, { qty: found('150') })]));
+    expect(split.lines[0]?.stated).toHaveLength(2);
+    expect(run(three, reply([stated(three.lines[0]!)])).lines[1]?.stated).toEqual([]);
+  });
+
+  it('gives reasons in plain words, never as codes', () => {
+    const results = [
+      run(po({ ...tape, packSize: '0' }), reply([stated(tape)])),
+      one(tape, { qty: found('0') }),
+      run(po(tape), reply([stated(tape)]), { safety: { ...safe, flags: ['bank_change'], blocksAccept: true } }),
+    ];
+    for (const { reasons, lines } of results) {
+      for (const { message } of [...reasons, ...lines.flatMap((line) => line.reasons)]) {
+        expect(message).not.toMatch(/po\.|confirmation\.|_|packSize/);
+      }
+    }
+  });
+});

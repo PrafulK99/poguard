@@ -42,7 +42,7 @@ export function resolveValues(
     if (stated?.status === 'found') {
       values[field] = { value: stated.value, source: stated.assumed ? 'assumed' : 'email', quote: stated.quote };
     } else if (stated?.status === 'ambiguous') {
-      reasons.push({ code: 'FIELD_UNCLEAR', message: `The ${LABELS[field]} is not clear: ${stated.problem}.` });
+      reasons.push({ code: 'FIELD_UNCLEAR', message: `The ${LABELS[field]} is not clear. ${stated.problem}.` });
     } else if (poReference.covered) {
       values[field] = { value: ordered, source: 'po', quote: poReference.quote };
       copiedFields.push(field);

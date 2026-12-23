@@ -3,8 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
-  "scripts": { "typecheck": "tsc -p ." },
+  "exports": {
+    ".": "./src/index.ts",
+    "./draft-reply": "./src/order/draft-reply.ts",
+    "./show-price": "./src/order/show-price.ts",
+    "./unit-names": "./src/order/unit-names.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
   "dependencies": {
     "decimal.js": "^10.6.0",
     "zod": "^4.6.7"
