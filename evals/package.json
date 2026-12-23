@@ -3,9 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "scripts": { "typecheck": "tsc -p ." },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
   "dependencies": {
     "@poguard/core": "workspace:*",
+    "@poguard/llm": "workspace:*",
     "zod": "^4.6.7"
   }
 }

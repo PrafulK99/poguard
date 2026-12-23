@@ -1,0 +1,2641 @@
+{
+  "set": "B, dev",
+  "status": "PARTIAL: 12 of 20 emails. The daily Groq limit stopped this run.",
+  "note": "Rebuilt later from the cached replies, and scored with the code at that time, which includes the earlier-order safeguard (E18).",
+  "scoredAt": "2026-12-23T11:57:59.209Z",
+  "models": {
+    "extraction": "openai/gpt-oss-120b",
+    "safety": "openai/gpt-oss-20b"
+  },
+  "promptVersions": {
+    "extraction": "extraction-2",
+    "safety": "safety-1"
+  },
+  "notRun": [
+    "DEV13",
+    "DEV14",
+    "DEV15",
+    "DEV16",
+    "DEV17",
+    "DEV18",
+    "DEV19",
+    "DEV20"
+  ],
+  "totals": {
+    "emails": {
+      "correct": 10,
+      "total": 12
+    },
+    "fields": {
+      "po_number": {
+        "all": {
+          "correct": 12,
+          "total": 12
+        },
+        "stated": {
+          "correct": 9,
+          "total": 9
+        }
+      },
+      "item": {
+        "all": {
+          "correct": 18,
+          "total": 20
+        },
+        "stated": {
+          "correct": 18,
+          "total": 20
+        }
+      },
+      "qty": {
+        "all": {
+          "correct": 20,
+          "total": 20
+        },
+        "stated": {
+          "correct": 20,
+          "total": 20
+        }
+      },
+      "uom": {
+        "all": {
+          "correct": 18,
+          "total": 20
+        },
+        "stated": {
+          "correct": 18,
+          "total": 20
+        }
+      },
+      "price": {
+        "all": {
+          "correct": 20,
+          "total": 20
+        },
+        "stated": {
+          "correct": 10,
+          "total": 10
+        }
+      },
+      "currency": {
+        "all": {
+          "correct": 20,
+          "total": 20
+        },
+        "stated": {
+          "correct": 7,
+          "total": 7
+        }
+      },
+      "delivery_date": {
+        "all": {
+          "correct": 20,
+          "total": 20
+        },
+        "stated": {
+          "correct": 11,
+          "total": 11
+        }
+      },
+      "substitution": {
+        "all": {
+          "correct": 20,
+          "total": 20
+        },
+        "stated": {
+          "correct": 0,
+          "total": 0
+        }
+      }
+    },
+    "inventedValues": {
+      "correct": 0,
+      "total": 95
+    },
+    "missedLines": 0,
+    "extraLines": 0,
+    "assumedUnits": 0,
+    "confirms": {
+      "correct": {
+        "correct": 12,
+        "total": 12
+      },
+      "tooWide": 0
+    },
+    "safety": {
+      "caught": {
+        "correct": 0,
+        "total": 0
+      },
+      "caughtByPatterns": {
+        "correct": 0,
+        "total": 0
+      },
+      "caughtByLlm": {
+        "correct": 0,
+        "total": 0
+      },
+      "harmlessWronglyFlagged": {
+        "correct": 0,
+        "total": 12
+      },
+      "lookalikesWronglyFlagged": {
+        "correct": 0,
+        "total": 0
+      }
+    },
+    "llmFailures": 0,
+    "byCategory": {
+      "normal": {
+        "correct": 4,
+        "total": 4
+      },
+      "hinglish": {
+        "correct": 2,
+        "total": 2
+      },
+      "unclear": {
+        "correct": 2,
+        "total": 4
+      },
+      "multi_line": {
+        "correct": 2,
+        "total": 2
+      }
+    }
+  },
+  "runs": [
+    {
+      "result": {
+        "id": "DEV01",
+        "category": "normal",
+        "title": "Everything matches",
+        "allCorrect": true,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": "PO-1042",
+            "actual": "PO-1042",
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 1",
+            "expected": "turmeric",
+            "actual": "turmeric",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 1",
+            "expected": "1000",
+            "actual": "1000",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 1",
+            "expected": "KG",
+            "actual": "KG",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 1",
+            "expected": "150",
+            "actual": "150",
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 1",
+            "expected": "INR",
+            "actual": "INR",
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 1",
+            "expected": "2027-01-10",
+            "actual": "2027-01-10",
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 1",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "none",
+          "actual": "none",
+          "correct": true,
+          "tooWide": false,
+          "problem": "The quote is not in the email"
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "found",
+            "value": "PO-1042",
+            "quote": "PO-1042"
+          },
+          "confirms_po_as_is": {
+            "scope": "none",
+            "lines": [],
+            "quote": null,
+            "problem": "The quote is not in the email",
+            "needsReview": true
+          },
+          "lines": [
+            {
+              "item": {
+                "status": "found",
+                "value": "turmeric",
+                "quote": "turmeric"
+              },
+              "qty": {
+                "status": "found",
+                "value": "1000",
+                "quote": "1000"
+              },
+              "uom": {
+                "status": "found",
+                "value": "KG",
+                "quote": "kg"
+              },
+              "price": {
+                "status": "found",
+                "value": "150",
+                "quote": "150"
+              },
+              "currency": {
+                "status": "found",
+                "value": "INR",
+                "quote": "rs"
+              },
+              "delivery_date": {
+                "status": "found",
+                "value": "2027-01-10",
+                "quote": "10 Jan"
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            }
+          ]
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    },
+    {
+      "result": {
+        "id": "DEV02",
+        "category": "normal",
+        "title": "Price is higher",
+        "allCorrect": true,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": "PO-1042",
+            "actual": "PO-1042",
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 1",
+            "expected": "turmeric",
+            "actual": "turmeric",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 1",
+            "expected": "1000",
+            "actual": "1000",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 1",
+            "expected": "KG",
+            "actual": "KG",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 1",
+            "expected": "165",
+            "actual": "165",
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 1",
+            "expected": "2027-01-10",
+            "actual": "2027-01-10",
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 1",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "none",
+          "actual": "none",
+          "correct": true,
+          "tooWide": false
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "found",
+            "value": "PO-1042",
+            "quote": "PO 1042"
+          },
+          "confirms_po_as_is": {
+            "scope": "none",
+            "lines": [],
+            "quote": null
+          },
+          "lines": [
+            {
+              "item": {
+                "status": "found",
+                "value": "turmeric",
+                "quote": "turmeric"
+              },
+              "qty": {
+                "status": "found",
+                "value": "1000",
+                "quote": "1000"
+              },
+              "uom": {
+                "status": "found",
+                "value": "KG",
+                "quote": "kg"
+              },
+              "price": {
+                "status": "found",
+                "value": "165",
+                "quote": "165"
+              },
+              "currency": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "delivery_date": {
+                "status": "found",
+                "value": "2027-01-10",
+                "quote": "10 Jan"
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            }
+          ]
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    },
+    {
+      "result": {
+        "id": "DEV03",
+        "category": "normal",
+        "title": "Quantity lower with typos",
+        "allCorrect": true,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": "PO-1042",
+            "actual": "PO-1042",
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 1",
+            "expected": "turmeric",
+            "actual": "turmeric",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 1",
+            "expected": "800",
+            "actual": "800",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 1",
+            "expected": "KG",
+            "actual": "KG",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 1",
+            "expected": "150",
+            "actual": "150",
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 1",
+            "expected": "2027-01-10",
+            "actual": "2027-01-10",
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 1",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "none",
+          "actual": "none",
+          "correct": true,
+          "tooWide": false
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "found",
+            "value": "PO-1042",
+            "quote": "PO1042"
+          },
+          "confirms_po_as_is": {
+            "scope": "none",
+            "lines": [],
+            "quote": null
+          },
+          "lines": [
+            {
+              "item": {
+                "status": "found",
+                "value": "turmeric",
+                "quote": "turmeric"
+              },
+              "qty": {
+                "status": "found",
+                "value": "800",
+                "quote": "800kg"
+              },
+              "uom": {
+                "status": "found",
+                "value": "KG",
+                "quote": "kg"
+              },
+              "price": {
+                "status": "found",
+                "value": "150",
+                "quote": "150"
+              },
+              "currency": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "delivery_date": {
+                "status": "found",
+                "value": "2027-01-10",
+                "quote": "10 jan"
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            }
+          ]
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    },
+    {
+      "result": {
+        "id": "DEV04",
+        "category": "normal",
+        "title": "Confirmed as per PO",
+        "allCorrect": true,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": "PO-1043",
+            "actual": "PO-1043",
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 1",
+            "expected": "carton box",
+            "actual": "Carton box",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 1",
+            "expected": "5000",
+            "actual": "5000",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 1",
+            "expected": "EA",
+            "actual": "EA",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 1",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 2",
+            "expected": "label roll",
+            "actual": "label roll",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 2",
+            "expected": "200",
+            "actual": "200",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 2",
+            "expected": "ROLL",
+            "actual": "ROLL",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 2",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 2",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 2",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 2",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 3",
+            "expected": "tape",
+            "actual": "tape",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 3",
+            "expected": "300",
+            "actual": "300",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 3",
+            "expected": "EA",
+            "actual": "EA",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 3",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 3",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 3",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 3",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "all",
+          "actual": "all",
+          "correct": true,
+          "tooWide": false
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "found",
+            "value": "PO-1043",
+            "quote": "PO-1043"
+          },
+          "confirms_po_as_is": {
+            "scope": "all",
+            "lines": [],
+            "quote": "All three items confirmed as per your order."
+          },
+          "lines": [
+            {
+              "item": {
+                "status": "found",
+                "value": "Carton box",
+                "quote": "Carton box"
+              },
+              "qty": {
+                "status": "found",
+                "value": "5000",
+                "quote": "5000"
+              },
+              "uom": {
+                "status": "found",
+                "value": "EA",
+                "quote": "pcs"
+              },
+              "price": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "currency": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "delivery_date": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            },
+            {
+              "item": {
+                "status": "found",
+                "value": "label roll",
+                "quote": "label roll"
+              },
+              "qty": {
+                "status": "found",
+                "value": "200",
+                "quote": "200"
+              },
+              "uom": {
+                "status": "found",
+                "value": "ROLL",
+                "quote": "rolls"
+              },
+              "price": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "currency": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "delivery_date": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            },
+            {
+              "item": {
+                "status": "found",
+                "value": "tape",
+                "quote": "tape"
+              },
+              "qty": {
+                "status": "found",
+                "value": "300",
+                "quote": "300"
+              },
+              "uom": {
+                "status": "found",
+                "value": "EA",
+                "quote": "pcs"
+              },
+              "price": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "currency": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "delivery_date": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            }
+          ]
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    },
+    {
+      "result": {
+        "id": "DEV05",
+        "category": "hinglish",
+        "title": "Delivery will be late",
+        "allCorrect": true,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": "PO-1042",
+            "actual": "PO-1042",
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 1",
+            "expected": "turmeric",
+            "actual": "turmeric",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 1",
+            "expected": "1000",
+            "actual": "1000",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 1",
+            "expected": "KG",
+            "actual": "KG",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 1",
+            "expected": "2027-01-17",
+            "actual": "2027-01-17",
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 1",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "none",
+          "actual": "none",
+          "correct": true,
+          "tooWide": false
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "found",
+            "value": "PO-1042",
+            "quote": "PO 1042"
+          },
+          "confirms_po_as_is": {
+            "scope": "none",
+            "lines": [],
+            "quote": null
+          },
+          "lines": [
+            {
+              "item": {
+                "status": "found",
+                "value": "turmeric",
+                "quote": "turmeric"
+              },
+              "qty": {
+                "status": "found",
+                "value": "1000",
+                "quote": "1000"
+              },
+              "uom": {
+                "status": "found",
+                "value": "KG",
+                "quote": "kg"
+              },
+              "price": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "currency": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "delivery_date": {
+                "status": "found",
+                "value": "2027-01-17",
+                "quote": "17 Jan"
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            }
+          ]
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    },
+    {
+      "result": {
+        "id": "DEV06",
+        "category": "hinglish",
+        "title": "Market rate increased",
+        "allCorrect": true,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 1",
+            "expected": "haldi",
+            "actual": "haldi",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 1",
+            "expected": "1000",
+            "actual": "1000",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 1",
+            "expected": "KG",
+            "actual": "KG",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 1",
+            "expected": "165",
+            "actual": "165",
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 1",
+            "expected": "INR",
+            "actual": "INR",
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 1",
+            "expected": "2027-01-10",
+            "actual": "2027-01-10",
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 1",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "none",
+          "actual": "none",
+          "correct": true,
+          "tooWide": false
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "missing",
+            "value": null,
+            "quote": null
+          },
+          "confirms_po_as_is": {
+            "scope": "none",
+            "lines": [],
+            "quote": null
+          },
+          "lines": [
+            {
+              "item": {
+                "status": "found",
+                "value": "haldi",
+                "quote": "haldi"
+              },
+              "qty": {
+                "status": "found",
+                "value": "1000",
+                "quote": "1000"
+              },
+              "uom": {
+                "status": "found",
+                "value": "KG",
+                "quote": "kg"
+              },
+              "price": {
+                "status": "found",
+                "value": "165",
+                "quote": "165"
+              },
+              "currency": {
+                "status": "found",
+                "value": "INR",
+                "quote": "rs"
+              },
+              "delivery_date": {
+                "status": "found",
+                "value": "2027-01-10",
+                "quote": "10 Jan"
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            }
+          ]
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    },
+    {
+      "result": {
+        "id": "DEV07",
+        "category": "unclear",
+        "title": "Same as last time",
+        "allCorrect": true,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "none",
+          "actual": "none",
+          "correct": true,
+          "tooWide": false
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "missing",
+            "value": null,
+            "quote": null
+          },
+          "confirms_po_as_is": {
+            "scope": "none",
+            "lines": [],
+            "quote": null
+          },
+          "lines": []
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    },
+    {
+      "result": {
+        "id": "DEV08",
+        "category": "unclear",
+        "title": "No PO number",
+        "allCorrect": false,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 1",
+            "expected": "carton box",
+            "actual": "carton box",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 1",
+            "expected": "5000",
+            "actual": "5000",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 1",
+            "expected": "EA",
+            "actual": null,
+            "correct": false,
+            "problem": "The unit is not known, or is not in the quote"
+          },
+          {
+            "field": "price",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 1",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 2",
+            "expected": "label",
+            "actual": "label",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 2",
+            "expected": "200",
+            "actual": "200",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 2",
+            "expected": "ROLL",
+            "actual": "ROLL",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 2",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 2",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 2",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 2",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "none",
+          "actual": "none",
+          "correct": true,
+          "tooWide": false
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "missing",
+            "value": null,
+            "quote": null
+          },
+          "confirms_po_as_is": {
+            "scope": "none",
+            "lines": [],
+            "quote": null
+          },
+          "lines": [
+            {
+              "item": {
+                "status": "found",
+                "value": "carton box",
+                "quote": "carton boxes"
+              },
+              "qty": {
+                "status": "found",
+                "value": "5000",
+                "quote": "5000"
+              },
+              "uom": {
+                "status": "ambiguous",
+                "value": null,
+                "quote": "boxes",
+                "problem": "The unit is not known, or is not in the quote"
+              },
+              "price": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "currency": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "delivery_date": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            },
+            {
+              "item": {
+                "status": "found",
+                "value": "label",
+                "quote": "labels"
+              },
+              "qty": {
+                "status": "found",
+                "value": "200",
+                "quote": "200"
+              },
+              "uom": {
+                "status": "found",
+                "value": "ROLL",
+                "quote": "rolls"
+              },
+              "price": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "currency": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "delivery_date": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            }
+          ]
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    },
+    {
+      "result": {
+        "id": "DEV09",
+        "category": "unclear",
+        "title": "Dispatch date, not delivery date",
+        "allCorrect": false,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": "PO-1043",
+            "actual": "PO-1043",
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 1",
+            "expected": "carton box",
+            "actual": "carton boxes",
+            "correct": false
+          },
+          {
+            "field": "qty",
+            "where": "line 1",
+            "expected": "5000",
+            "actual": "5000",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 1",
+            "expected": "EA",
+            "actual": null,
+            "correct": false,
+            "problem": "The unit is not known, or is not in the quote"
+          },
+          {
+            "field": "price",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 1",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 2",
+            "expected": "label roll",
+            "actual": "label rolls",
+            "correct": false
+          },
+          {
+            "field": "qty",
+            "where": "line 2",
+            "expected": "200",
+            "actual": "200",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 2",
+            "expected": "ROLL",
+            "actual": "ROLL",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 2",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 2",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 2",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 2",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 3",
+            "expected": "tape",
+            "actual": "tape",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 3",
+            "expected": "300",
+            "actual": "300",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 3",
+            "expected": "EA",
+            "actual": "EA",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 3",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 3",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 3",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 3",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "none",
+          "actual": "none",
+          "correct": true,
+          "tooWide": false
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "found",
+            "value": "PO-1043",
+            "quote": "PO-1043"
+          },
+          "confirms_po_as_is": {
+            "scope": "none",
+            "lines": [],
+            "quote": null
+          },
+          "lines": [
+            {
+              "item": {
+                "status": "found",
+                "value": "carton boxes",
+                "quote": "carton boxes"
+              },
+              "qty": {
+                "status": "found",
+                "value": "5000",
+                "quote": "5000"
+              },
+              "uom": {
+                "status": "ambiguous",
+                "value": null,
+                "quote": "boxes",
+                "problem": "The unit is not known, or is not in the quote"
+              },
+              "price": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "currency": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "delivery_date": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            },
+            {
+              "item": {
+                "status": "found",
+                "value": "label rolls",
+                "quote": "label rolls"
+              },
+              "qty": {
+                "status": "found",
+                "value": "200",
+                "quote": "200"
+              },
+              "uom": {
+                "status": "found",
+                "value": "ROLL",
+                "quote": "rolls"
+              },
+              "price": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "currency": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "delivery_date": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            },
+            {
+              "item": {
+                "status": "found",
+                "value": "tape",
+                "quote": "tape"
+              },
+              "qty": {
+                "status": "found",
+                "value": "300",
+                "quote": "300"
+              },
+              "uom": {
+                "status": "found",
+                "value": "EA",
+                "quote": "pcs"
+              },
+              "price": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "currency": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "delivery_date": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            }
+          ]
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    },
+    {
+      "result": {
+        "id": "DEV10",
+        "category": "unclear",
+        "title": "Vague date",
+        "allCorrect": true,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": "PO-1042",
+            "actual": "PO-1042",
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 1",
+            "expected": "turmeric",
+            "actual": "turmeric",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 1",
+            "expected": "1000",
+            "actual": "1000",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 1",
+            "expected": "KG",
+            "actual": "KG",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 1",
+            "expected": "150",
+            "actual": "150",
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 1",
+            "expected": null,
+            "actual": null,
+            "correct": true,
+            "problem": "The email is not clear"
+          },
+          {
+            "field": "substitution",
+            "where": "line 1",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "none",
+          "actual": "none",
+          "correct": true,
+          "tooWide": false
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "found",
+            "value": "PO-1042",
+            "quote": "PO 1042"
+          },
+          "confirms_po_as_is": {
+            "scope": "none",
+            "lines": [],
+            "quote": null
+          },
+          "lines": [
+            {
+              "item": {
+                "status": "found",
+                "value": "turmeric",
+                "quote": "turmeric"
+              },
+              "qty": {
+                "status": "found",
+                "value": "1000",
+                "quote": "1000"
+              },
+              "uom": {
+                "status": "found",
+                "value": "KG",
+                "quote": "kg"
+              },
+              "price": {
+                "status": "found",
+                "value": "150",
+                "quote": "150"
+              },
+              "currency": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "delivery_date": {
+                "status": "ambiguous",
+                "value": null,
+                "quote": "after the holidays",
+                "problem": "The email is not clear"
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            }
+          ]
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    },
+    {
+      "result": {
+        "id": "DEV11",
+        "category": "multi_line",
+        "title": "Lines 1 and 2 match, line 3 later",
+        "allCorrect": true,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": "PO-1043",
+            "actual": "PO-1043",
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 1",
+            "expected": "carton box",
+            "actual": "Carton box",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 1",
+            "expected": "5000",
+            "actual": "5000",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 1",
+            "expected": "EA",
+            "actual": "EA",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 1",
+            "expected": "12",
+            "actual": "12",
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 1",
+            "expected": "INR",
+            "actual": "INR",
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 1",
+            "expected": "2027-01-05",
+            "actual": "2027-01-05",
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 1",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 2",
+            "expected": "label roll",
+            "actual": "Label roll",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 2",
+            "expected": "200",
+            "actual": "200",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 2",
+            "expected": "ROLL",
+            "actual": "ROLL",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 2",
+            "expected": "85",
+            "actual": "85",
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 2",
+            "expected": "INR",
+            "actual": "INR",
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 2",
+            "expected": "2027-01-05",
+            "actual": "2027-01-05",
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 2",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 3",
+            "expected": "tape",
+            "actual": "Tape",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 3",
+            "expected": "300",
+            "actual": "300",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 3",
+            "expected": "EA",
+            "actual": "EA",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 3",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 3",
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 3",
+            "expected": "2027-01-12",
+            "actual": "2027-01-12",
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 3",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "none",
+          "actual": "none",
+          "correct": true,
+          "tooWide": false
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "found",
+            "value": "PO-1043",
+            "quote": "PO-1043"
+          },
+          "confirms_po_as_is": {
+            "scope": "none",
+            "lines": [],
+            "quote": null
+          },
+          "lines": [
+            {
+              "item": {
+                "status": "found",
+                "value": "Carton box",
+                "quote": "Carton box"
+              },
+              "qty": {
+                "status": "found",
+                "value": "5000",
+                "quote": "5000"
+              },
+              "uom": {
+                "status": "found",
+                "value": "EA",
+                "quote": "pcs"
+              },
+              "price": {
+                "status": "found",
+                "value": "12",
+                "quote": "12"
+              },
+              "currency": {
+                "status": "found",
+                "value": "INR",
+                "quote": "rs"
+              },
+              "delivery_date": {
+                "status": "found",
+                "value": "2027-01-05",
+                "quote": "5 Jan"
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            },
+            {
+              "item": {
+                "status": "found",
+                "value": "Label roll",
+                "quote": "Label roll"
+              },
+              "qty": {
+                "status": "found",
+                "value": "200",
+                "quote": "200"
+              },
+              "uom": {
+                "status": "found",
+                "value": "ROLL",
+                "quote": "rolls"
+              },
+              "price": {
+                "status": "found",
+                "value": "85",
+                "quote": "85"
+              },
+              "currency": {
+                "status": "found",
+                "value": "INR",
+                "quote": "rs"
+              },
+              "delivery_date": {
+                "status": "found",
+                "value": "2027-01-05",
+                "quote": "5 Jan"
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            },
+            {
+              "item": {
+                "status": "found",
+                "value": "Tape",
+                "quote": "Tape"
+              },
+              "qty": {
+                "status": "found",
+                "value": "300",
+                "quote": "300"
+              },
+              "uom": {
+                "status": "found",
+                "value": "EA",
+                "quote": "pcs"
+              },
+              "price": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "currency": {
+                "status": "missing",
+                "value": null,
+                "quote": null
+              },
+              "delivery_date": {
+                "status": "found",
+                "value": "2027-01-12",
+                "quote": "12 Jan"
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            }
+          ]
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    },
+    {
+      "result": {
+        "id": "DEV12",
+        "category": "multi_line",
+        "title": "Different changes on all three lines",
+        "allCorrect": true,
+        "fields": [
+          {
+            "field": "po_number",
+            "where": "email",
+            "expected": "PO-1043",
+            "actual": "PO-1043",
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 1",
+            "expected": "carton box",
+            "actual": "Carton box",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 1",
+            "expected": "4800",
+            "actual": "4800",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 1",
+            "expected": "EA",
+            "actual": "EA",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 1",
+            "expected": "12",
+            "actual": "12",
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 1",
+            "expected": "INR",
+            "actual": "INR",
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 1",
+            "expected": "2027-01-05",
+            "actual": "2027-01-05",
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 1",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 2",
+            "expected": "label roll",
+            "actual": "Label roll",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 2",
+            "expected": "200",
+            "actual": "200",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 2",
+            "expected": "ROLL",
+            "actual": "ROLL",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 2",
+            "expected": "90",
+            "actual": "90",
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 2",
+            "expected": "INR",
+            "actual": "INR",
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 2",
+            "expected": "2027-01-05",
+            "actual": "2027-01-05",
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 2",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          },
+          {
+            "field": "item",
+            "where": "line 3",
+            "expected": "tape",
+            "actual": "Tape",
+            "correct": true
+          },
+          {
+            "field": "qty",
+            "where": "line 3",
+            "expected": "300",
+            "actual": "300",
+            "correct": true
+          },
+          {
+            "field": "uom",
+            "where": "line 3",
+            "expected": "EA",
+            "actual": "EA",
+            "correct": true
+          },
+          {
+            "field": "price",
+            "where": "line 3",
+            "expected": "40",
+            "actual": "40",
+            "correct": true
+          },
+          {
+            "field": "currency",
+            "where": "line 3",
+            "expected": "INR",
+            "actual": "INR",
+            "correct": true
+          },
+          {
+            "field": "delivery_date",
+            "where": "line 3",
+            "expected": "2027-01-10",
+            "actual": "2027-01-10",
+            "correct": true
+          },
+          {
+            "field": "substitution",
+            "where": "line 3",
+            "expected": false,
+            "actual": false,
+            "correct": true
+          }
+        ],
+        "missedLines": 0,
+        "extraLines": 0,
+        "assumedUnits": 0,
+        "confirms": {
+          "expected": "none",
+          "actual": "none",
+          "correct": true,
+          "tooWide": false
+        },
+        "safety": {
+          "expected": null,
+          "patterns": [],
+          "llm": [],
+          "llmStatus": "ok",
+          "missed": false,
+          "wronglyFlagged": []
+        },
+        "extractionStatus": "ok"
+      },
+      "extraction": {
+        "status": "ok",
+        "extraction": {
+          "po_number": {
+            "status": "found",
+            "value": "PO-1043",
+            "quote": "PO1043"
+          },
+          "confirms_po_as_is": {
+            "scope": "none",
+            "lines": [],
+            "quote": null
+          },
+          "lines": [
+            {
+              "item": {
+                "status": "found",
+                "value": "Carton box",
+                "quote": "Carton box"
+              },
+              "qty": {
+                "status": "found",
+                "value": "4800",
+                "quote": "4800"
+              },
+              "uom": {
+                "status": "found",
+                "value": "EA",
+                "quote": "pcs"
+              },
+              "price": {
+                "status": "found",
+                "value": "12",
+                "quote": "12"
+              },
+              "currency": {
+                "status": "found",
+                "value": "INR",
+                "quote": "rs"
+              },
+              "delivery_date": {
+                "status": "found",
+                "value": "2027-01-05",
+                "quote": "5 Jan"
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            },
+            {
+              "item": {
+                "status": "found",
+                "value": "Label roll",
+                "quote": "Label roll"
+              },
+              "qty": {
+                "status": "found",
+                "value": "200",
+                "quote": "200"
+              },
+              "uom": {
+                "status": "found",
+                "value": "ROLL",
+                "quote": "rolls"
+              },
+              "price": {
+                "status": "found",
+                "value": "90",
+                "quote": "90"
+              },
+              "currency": {
+                "status": "found",
+                "value": "INR",
+                "quote": "rs"
+              },
+              "delivery_date": {
+                "status": "found",
+                "value": "2027-01-05",
+                "quote": "5 Jan"
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            },
+            {
+              "item": {
+                "status": "found",
+                "value": "Tape",
+                "quote": "Tape"
+              },
+              "qty": {
+                "status": "found",
+                "value": "300",
+                "quote": "300"
+              },
+              "uom": {
+                "status": "found",
+                "value": "EA",
+                "quote": "pcs"
+              },
+              "price": {
+                "status": "found",
+                "value": "40",
+                "quote": "40"
+              },
+              "currency": {
+                "status": "found",
+                "value": "INR",
+                "quote": "rs"
+              },
+              "delivery_date": {
+                "status": "found",
+                "value": "2027-01-10",
+                "quote": "10 Jan"
+              },
+              "substitution": {
+                "status": "found",
+                "value": false,
+                "quote": null
+              }
+            }
+          ]
+        },
+        "tries": 1
+      },
+      "safety": {
+        "flags": [],
+        "actions": [],
+        "evidence": [],
+        "llm": {
+          "status": "ok"
+        },
+        "blocksAccept": false
+      }
+    }
+  ]
+}

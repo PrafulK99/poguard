@@ -12,7 +12,7 @@ export interface Finding {
 
 /** Something the buyer should know that does not change the action. */
 export interface Note {
-  readonly code: 'EARLY_DELIVERY' | 'PRICE_AND_QUANTITY_NOT_COMPARED';
+  readonly code: 'EARLY_DELIVERY' | 'PRICE_AND_QUANTITY_NOT_COMPARED' | 'PRICE_NOT_COMPARED';
   readonly message: string;
 }
 
@@ -67,7 +67,16 @@ export function decide(input: LineInput, rules: RuleSettings = DEFAULT_RULES): D
       });
     }
     if (sameUnit || confirmation.unit === rules.packUnit) {
-      findings.push(...checkPrice(line, rules), ...checkQuantity(line, rules));
+      if (confirmation.currencyDiffers) {
+        // The app must also set NEEDS_REVIEW, because an unchecked price is not an accepted one.
+        notes.push({
+          code: 'PRICE_NOT_COMPARED',
+          message: 'Price was not compared, because the confirmed currency differs from the PO.',
+        });
+      } else {
+        findings.push(...checkPrice(line, rules));
+      }
+      findings.push(...checkQuantity(line, rules));
     } else {
       notes.push({
         code: 'PRICE_AND_QUANTITY_NOT_COMPARED',
@@ -88,7 +97,9 @@ export function decide(input: LineInput, rules: RuleSettings = DEFAULT_RULES): D
     findings.push({
       ruleId: 'R9_WITHIN_RULES',
       action: 'ACCEPT',
-      reason: 'Everything is within the rules.',
+      reason: confirmation.currencyDiffers
+        ? 'Everything that was compared is within the rules. Price was not compared.'
+        : 'Everything is within the rules.',
     });
   }
 

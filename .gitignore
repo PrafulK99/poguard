@@ -5,3 +5,7 @@ coverage/
 .env
 .env.*
 !.env.example
+
+# LLM replies and held-out case details contain email text
+evals/.cache/
+evals/results/private/

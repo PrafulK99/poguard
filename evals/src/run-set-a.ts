@@ -13,7 +13,7 @@ const casesUrl = new URL('../../data/heizen/cases.jsonl', import.meta.url);
 const resultsUrl = new URL('../results/set-a.json', import.meta.url);
 
 const jsonl = readFileSync(casesUrl, 'utf8');
-const { orders, safetyIds, labels } = parseSetA(jsonl);
+const { orders, safety, labels } = parseSetA(jsonl);
 
 // Every decision is made before any label is looked up.
 const decisions = orders.map(({ id, input }) => ({ id, decision: decide(input) }));
@@ -42,7 +42,11 @@ const report = {
   // Line endings are normalised so that a Windows checkout gives the same hash.
   casesSha256: createHash('sha256').update(jsonl.replaceAll('\r\n', '\n')).digest('hex'),
   orderCases: { exactMatch, byAction },
-  safetyCases: { status: 'NOT_RUN', reason: 'The safety check is built in Phase 2.', ids: safetyIds },
+  safetyCases: {
+    ids: safety.map(({ id }) => id),
+    seeFile: 'set-a-safety.json',
+    reason: 'They need the LLM safety check, so they run on their own: pnpm eval:a:safety',
+  },
   results,
 };
 mkdirSync(new URL('.', resultsUrl), { recursive: true });
@@ -50,7 +54,7 @@ writeFileSync(resultsUrl, `${JSON.stringify(report, null, 2)}\n`);
 
 console.log(`Set A, rules version ${DEFAULT_RULES.version}\n`);
 console.log(`Order cases, exact match: ${formatRatio(exactMatch)}`);
-console.log(`Safety cases: NOT RUN (${safetyIds.join(', ')}). ${report.safetyCases.reason}\n`);
+console.log(`Safety cases (${report.safetyCases.ids.join(', ')}): not part of this run. Use pnpm eval:a:safety\n`);
 console.table(
   Object.fromEntries(
     byAction.map((row) => [

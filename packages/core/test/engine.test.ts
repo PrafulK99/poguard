@@ -191,6 +191,41 @@ describe('R4 unit of measure: any other mismatch', () => {
   });
 });
 
+describe('currency differs from the PO', () => {
+  const foreign = (confirmation: Changes['confirmation'] = {}, po: Changes['po'] = {}): Changes => ({
+    po,
+    confirmation: { currencyDiffers: true, ...confirmation },
+  });
+
+  it('skips the price check and says so', () => {
+    const result = decided(foreign({ unitPrice: '9999' }));
+    expect(result.notes.map((note) => note.code)).toEqual(['PRICE_NOT_COMPARED']);
+    expect(result.findings.map((finding) => finding.ruleId)).toEqual(['R9_WITHIN_RULES']);
+    expect(result.findings[0]?.reason).toContain('Price was not compared');
+  });
+
+  it('skips the price hold', () => {
+    expect(ruleIds(foreign({ unitPrice: '150' }, { supplierPriceHold: true }))).toEqual(['R9_WITHIN_RULES']);
+  });
+
+  it('still checks quantity, unit and date', () => {
+    const changes = foreign({ unit: 'CS', quantity: '50', unitPrice: '9999', delivery: 'late' }, { critical: true });
+    expect(actions(changes)).toEqual(['ESCALATE_PLANNER', 'ESCALATE_BUYER', 'EXCEPTION_UOM']);
+    expect(ruleIds(changes)).not.toContain('R1_PRICE_TOLERANCE');
+  });
+
+  it('compares the price when the currency is the same or not given', () => {
+    expect(actions({ confirmation: { currencyDiffers: false, unitPrice: '150' } })).toEqual(['ESCALATE_BUYER']);
+    expect(actions({ confirmation: { unitPrice: '150' } })).toEqual(['ESCALATE_BUYER']);
+  });
+});
+
+describe('an assumed EA', () => {
+  it.each(['ROLL', 'KG', 'CS'])('gives EXCEPTION_UOM when the PO is in %s', (unit) => {
+    expect(actions({ po: { unit }, confirmation: { unit: 'EA' } })).toEqual(['EXCEPTION_UOM']);
+  });
+});
+
 describe('R5 late date', () => {
   it.each([
     ['late', false, true, 'ACCEPT'],

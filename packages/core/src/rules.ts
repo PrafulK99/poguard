@@ -10,7 +10,7 @@ export interface RuleSettings {
 }
 
 export const DEFAULT_RULES: RuleSettings = {
-  version: '1.0.0',
+  version: '1.1.0',
   priceTolerancePercent: '2.0',
   quantityTolerancePacks: '1',
   packUnit: 'CS',

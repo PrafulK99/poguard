@@ -3,11 +3,16 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.13.1",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "vitest run",
-    "eval:a": "node evals/src/run-set-a.ts"
+    "eval:a": "node evals/src/run-set-a.ts",
+    "eval:a:safety": "node --env-file-if-exists=.env evals/src/run-set-a-safety.ts",
+    "eval:a:baseline": "node --env-file-if-exists=.env evals/src/run-set-a-baseline.ts",
+    "eval:b": "node --env-file-if-exists=.env evals/src/run-set-b.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

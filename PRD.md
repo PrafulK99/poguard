@@ -117,7 +117,8 @@ These names match Heizen's public eval set.
 
 ### Extraction
 - Return a list of lines. An email with one line gives a list of one
-- Fields for each line: PO number, item, quantity, unit, unit price, currency, delivery date, substitution
+- Fields for each line: item, quantity, unit, unit price, currency, delivery date, substitution. The PO number is given once per email
+- Leave out lines with no stated details
 - Each field returns `value`, `quote` and `status` (`found`, `missing`, `ambiguous`)
 - Validate output with Zod. Retry once on invalid output, then set `NEEDS_REVIEW`
 - Check in code that every `quote` really appears in the email. If not, mark the field `ambiguous`
@@ -125,12 +126,15 @@ These names match Heizen's public eval set.
   - **No currency named:** use the PO currency and add a note
   - **"Confirmed as per PO":** the LLM returns `confirms_po_as_is`, and code copies the PO values for the lines it covers. Any change stated in the email overrides them. "Same as last time" does not count
 - `confirms_po_as_is` is returned once per email as `{ scope: "none" | "all" | "listed", lines: [], quote }`
+  - Use `"all"` when the supplier confirms the whole order, and `"none"` when they only confirm the terms they spell out
   - `lines` holds each line as the email names it. Code matches them to the PO
   - If a listed line cannot be matched to the PO, set `NEEDS_REVIEW`
   - "All except line 2" is scope `"none"`, because the format cannot express an exclusion
-- If the `confirms_po_as_is` quote is not in the email, or a stated change is unclear, do not copy the PO value. Set `NEEDS_REVIEW`
+- If the `confirms_po_as_is` quote is not in the email, or its sentence refers to an earlier order ("last time", "previous order", "pehle jaisa") or only confirms the quantity or price it states, or a stated change is unclear, do not copy the PO value. Set `NEEDS_REVIEW`
 - Compare the extracted lines with the PO. Any PO line not mentioned is "not confirmed" and gets `NEEDS_REVIEW`
 - Normalise unit spellings in `value` (for example `each` to `EA`). `quote` keeps the original text
+- A plain count with no unit, such as "tape 300", means `EA`. Code sets it and marks it as assumed. If a unit or pack word is near the number, such as "200 label rolls" or "5 boxes", the unit is `ambiguous` instead
+- Check numbers, dates, currencies and units against their own quote in code. If they do not match, mark the field `ambiguous`
 - If two extracted lines match the same PO line, treat them as a split delivery
 
 ### Rules engine
@@ -142,7 +146,7 @@ These names match Heizen's public eval set.
 - Units: compare exactly. Any mismatch returns `EXCEPTION_UOM`, unless the item is substituted
   - Confirmed in `CS`: convert quantity at 1 `CS` = one `pack_size`, and compare the price as given
   - Any other mismatch: skip the price, price-hold and quantity checks, and add a note that price and quantity were not compared. The date rule still runs
-- Currency differs from the PO: skip the price and price-hold checks. The other checks still run. This needs a small engine change in Phase 2, and Set A results must stay the same
+- Currency differs from the PO: skip the price and price-hold checks. The other checks still run. The caller passes `currencyDiffers`, and must also set `NEEDS_REVIEW`
 - Dates: late means after the need date. Cover exactly at safety stock does not count as above it
 - Projected cover = on-hand stock - (daily usage x calendar days from `stock_as_of` to the confirmed delivery). `stock_as_of` is the stock snapshot date in `planning_data`, never the system clock. If the confirmed delivery is before `stock_as_of`, do not calculate cover; set `NEEDS_REVIEW`
 - Reject a missing or zero `pack_size` or PO price as invalid input
@@ -192,7 +196,8 @@ These names match Heizen's public eval set.
 ```
 apps/api         NestJS
 apps/web         React
-packages/core    Zod schemas, rules engine
+packages/core    Zod schemas, rules engine, quote checks, safety patterns (no LLM or network)
+packages/llm     LLM provider, cache, prompts, extraction, safety check
 evals/           runner, own test cases, saved results
 data/heizen/     Heizen eval set, unmodified, with attribution
 data/seed/       sample suppliers, POs, emails, contracts
@@ -223,7 +228,9 @@ Three separate test sets. **Never combine them into one score.**
 
 **Rules**
 - Code under test must never see `expected_action` or `rationale`
-- Until Phase 2, show the 2 Set A safety cases as not run
+- Do not tune prompts or patterns to the wording of the 2 Set A safety cases. Keep their first result, even if it fails
+- Run the Set A baseline once
+- For held-out emails, print and commit totals only. Keep case details and cached replies in git-ignored folders
 - In Set B, values that code copied from the PO do not count as invented
 - Set B must include "as per PO" emails (all lines, listed lines, and all lines except one) and lookalikes such as "same as last time". Report how often `confirms_po_as_is` is wrong, and list every line it wrongly accepted
 - Compare Set A with an LLM-only baseline that gets the same input
