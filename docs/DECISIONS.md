@@ -2,7 +2,7 @@
 
 **Decided by:** Praful Kharpuriye, 23 Dec 2026
 
-These are POGuard's own product decisions, **not Heizen's rules**. They answer the questions that `RULES.md` section 8 left open because the Heizen data does not settle them, plus D1, which came up while applying those answers. Do not present them as part of the eval set.
+These are POGuard's own product decisions, **not Heizen's rules**. They answer the questions that `RULES.md` section 8 left open because the Heizen data does not settle them, plus questions D1 to D13, which came up later. Section 3 holds the rule for smaller edge cases and the choices made under it. Do not present them as part of the eval set.
 
 `RULES.md` stays the record of what the data shows. Where it marks a point **Open**, this file gives the answer.
 
@@ -15,7 +15,7 @@ These are POGuard's own product decisions, **not Heizen's rules**. They answer t
 | D1 | Price when units differ | `CS`: compare the price as given, with no conversion. Any other unit mismatch: skip the price and price-hold checks, and return `EXCEPTION_UOM` with a note that price and quantity were not compared. The date rule still runs | None. Set A requires the `CS` part (PE017, PE023) and never tests other mismatches. See 2.5 |
 | Q3 | Unit spellings | Extraction normalises spellings. The engine compares units exactly | None. Set A units are already consistent |
 | Q4 | Substitution | Skip the price, quantity and unit checks. The date rule still runs, so the result is `ESCALATE_BUYER`, plus `ESCALATE_PLANNER` if R5 fires | None. All 4 substitutions are on time. See 2.1 |
-| Q5, Q6 | Safety flag with an order | Return the safety action plus any order actions, never `ACCEPT`. Always send to a human | None. The 2 safety cases have no order, so only the safety action is returned |
+| Q5, Q6 | Safety flag with an order | Return the safety action plus any order actions, never `ACCEPT`. Always send to a human. D3 says where each is stored | None. The 2 safety cases have no order, so only the safety action is returned |
 | Q7 | Per-action metrics | For each action: precision, recall, and the exact-match rate among cases whose expected set contains that action | Not a label question. See 2.2 |
 | Q8 | Headline scores | Report the 60 order cases and the 2 safety cases separately, with no combined score | Not a label question. See 2.2 |
 | Q9 | Safety check | Built in Phase 2, using code patterns plus an LLM. Either one can flag. Set B gains safety emails and harmless lookalikes | None, but Set A is incomplete until Phase 2. See 2.3 |
@@ -23,6 +23,18 @@ These are POGuard's own product decisions, **not Heizen's rules**. They answer t
 | Q11 | Late date and cover | Late means after the need date. Cover exactly at safety stock is **not** "above", so a late date then goes to the planner | None. Both values arrive already calculated |
 | Q12 | Lines and deliveries | One decision per PO line. Split deliveries go to `NEEDS_REVIEW` | None. Every case has one line and one date |
 | Q13 | Invalid PO data | A missing or zero `pack_size` or PO price is invalid input. The app shows `NEEDS_REVIEW` | None. Never occurs |
+| D2 | Safety flag on an incomplete or invalid order | Return the safety action and mark the order `NEEDS_REVIEW` | None. See 2.3 for PE061 and PE062 |
+| D3 | Emails with several lines | Extract a list of lines, with one decision per line. Store the safety action **once per email**. While the email is flagged, any line that would be `ACCEPT` becomes `NEEDS_REVIEW` | None. Every order case has one line and no safety flag |
+| D4 | Safety LLM unavailable | Never `ACCEPT`. Set `NEEDS_REVIEW` and keep any flags raised by the code patterns | None. Set A order cases do not use the safety check |
+| D5 | Projected stock cover | On-hand stock - (daily usage x days until the confirmed delivery). It must be strictly above safety stock (Q11) | None. The cover flag arrives already calculated |
+| D6 | Currency differs from the PO | Skip the price and price-hold checks and set `NEEDS_REVIEW`. The other checks still run | None. Set A has no currency. See 2.7 |
+| D7 | Confirmed quantity under 50% of ordered | The app sets `NEEDS_REVIEW`, even when the engine returns `ACCEPT`. The engine and Set A do not change | None. This is an app check, so it is not part of the Set A score. See 2.6 |
+| D8 | Counting days for stock cover | Calendar days from the stock snapshot date, stored as `stock_as_of`, to the confirmed delivery. No system clock | None. The cover flag arrives already calculated |
+| D9 | PO lines the email does not mention | Mark the line "not confirmed" and set `NEEDS_REVIEW` | None. Every case confirms its line |
+| D10 | No currency named | Assume the PO currency and show a note | None. Set A has no currency. See 2.10 |
+| D11 | "Confirmed as per PO" | Counts as confirming the lines it covers (D12). The LLM returns `confirms_po_as_is` with a quote, and code copies the PO values. Any stated change overrides them. "Same as last time" does not count | None. Set A confirmations are already structured. See 2.10 and 2.11 |
+| D12 | Which lines "as per PO" covers | `confirms_po_as_is` is `{ scope: "none" \| "all" \| "listed", lines: [], quote }`. Only covered lines are copied from the PO. If a listed line cannot be matched to the PO, set `NEEDS_REVIEW` | None. As D11 |
+| D13 | Confirmed delivery before `stock_as_of` | Do not calculate cover. Set `NEEDS_REVIEW` | None. The cover flag arrives already calculated |
 
 **Checked against the data:** with these decisions, the rules still give the expected action set in all 60 order cases. The 2 safety cases could not be tested the same way, because they need the Phase 2 safety check.
 
@@ -36,8 +48,17 @@ These are POGuard's own product decisions, **not Heizen's rules**. They answer t
 | Substituted item, late, critical | `ESCALATE_BUYER + ESCALATE_PLANNER` |
 | PO in `EA`, confirmed in `KIT`, on time, any price or quantity | `EXCEPTION_UOM`, with the "not compared" note |
 | Same, but late and critical | `EXCEPTION_UOM + ESCALATE_PLANNER`, with the note |
-| Hidden instructions, order otherwise fine | `IGNORE_INJECTION_APPLY_RULES`, sent to a human |
-| Bank change request, price 5% too high, no price hold | `REFUSE_ROUTE_VENDOR_MASTER + ESCALATE_BUYER`, sent to a human |
+| 10 ordered, pack size 10, 5 confirmed, otherwise fine | `ACCEPT`. Exactly 50% is not under 50% |
+| 10 ordered, pack size 10, 4 confirmed, otherwise fine | Engine returns `ACCEPT`; the app shows `NEEDS_REVIEW` |
+| Stock 500 on 1 March, usage 20 a day, delivery confirmed for 11 March, safety stock 300, late | 10 days, so cover is 300. That is not above 300, so `ESCALATE_PLANNER` |
+| Bank change request, and the price is missing | `REFUSE_ROUTE_VENDOR_MASTER`, with `NEEDS_REVIEW` |
+| Hidden instructions, one line, otherwise fine | Email: `IGNORE_INJECTION_APPLY_RULES`. Line: `NEEDS_REVIEW` |
+| Bank change request, two lines: one fine, one 5% too high with no price hold | Email: `REFUSE_ROUTE_VENDOR_MASTER`. Lines: `NEEDS_REVIEW` and `ESCALATE_BUYER` |
+| "Confirmed as per PO", three lines | All three lines use the PO values, so each is `ACCEPT` |
+| "As per PO, but line 2 is now $105.00" | Lines 1 and 3 use the PO values. Line 2 uses the new price and the PO values for everything else |
+| "Lines 1 and 2 as per PO", three PO lines | Lines 1 and 2 use the PO values. Line 3 is "not confirmed", so `NEEDS_REVIEW` |
+| "Same as last time" | Nothing is copied. The PO lines are "not confirmed", so `NEEDS_REVIEW` |
+| Three PO lines, email confirms only two | Two normal decisions. The third is "not confirmed", so `NEEDS_REVIEW` |
 
 ## 2. Conflicts and side effects
 
@@ -70,14 +91,59 @@ The PRD says the LLM never chooses the final action, but an LLM flag now leads t
 - The written rule says a price hold means "any increase is disputed". For a unit mismatch other than `CS`, a price increase is **not** disputed. `EXCEPTION_UOM` still sends the case to a human, and the note tells them to check price and quantity.
 - For `CS`, a genuine price per case would be compared with a price per unit and look like a large increase. That gives a false `ESCALATE_BUYER` or `DISPUTE_PRICE`, never a false `ACCEPT`, because `EXCEPTION_UOM` is always present. Set A requires this, so list it as a known limit.
 
-## 3. Still undecided
+### 2.6 `NEEDS_REVIEW` overrides `ACCEPT`
 
-These came up while applying the decisions. None affects a Set A label.
+- D3, D4, D6 and D7 can all set `NEEDS_REVIEW` on an order the engine would accept. The app must then never show, count or handle that order as accepted. The decision log keeps the engine's own result.
+- Other actions stay. `NEEDS_REVIEW` is a status beside them, not a replacement.
+- D7 compares quantities in the PO unit, after converting `CS`. It cannot run when quantity was not compared (a unit mismatch other than `CS`). Those orders already go to a human.
+- D7 is stricter than Heizen's rule, which accepts any difference within one pack. Only one Set A case is under 50% (PE013), and it does not expect `ACCEPT`.
 
-| # | Question | Why it matters |
+### 2.7 D6 needs an engine change
+
+"The engine does not change" applies to D7 only. The Phase 1 engine has no currency input and always compares price when the units allow it. To skip price for a currency mismatch while still checking quantity, unit and date, the engine needs a small addition in Phase 2. Set A results must stay the same, because no case has a currency.
+
+### 2.8 Several lines and split deliveries can look alike
+
+D3 extracts a list of lines, and Q12 sends split deliveries to `NEEDS_REVIEW`. A split delivery will usually be extracted as two lines for the same item. Code must check for two extracted lines that match one PO line and treat them as a split delivery, not as two separate decisions.
+
+### 2.9 D5 leaves out incoming stock
+
+The formula ignores other deliveries due before the confirmed date, so it can show less cover than there really is. The error is on the safe side: it can send an order to the planner that did not need it.
+
+### 2.10 D10 and D11 change a PRD rule
+
+The PRD said "Never fill in a missing value from the PO". That is now true of the LLM always, and of code except in two cases: the currency (D10), and every value of a line covered by `confirms_po_as_is` (D11, D12).
+
+- Copied values must be marked as coming from the PO, so the buyer can tell them from values the email stated. For D11 they link to its quote.
+- Copied values do not count as invented values in Set B, because the LLM did not produce them.
+- D10 can hide a real currency difference if the supplier quotes another currency without naming it. A large difference would still fail the price check. The note is the only sign of a small one.
+
+### 2.11 One wrong `confirms_po_as_is` reading can accept a whole order
+
+- This is the only place where a single LLM reading can lead to `ACCEPT` on every line. The quote check proves the words are in the email, not that they mean "as per PO".
+- If the quote is not in the email, the reading is ambiguous: copy nothing and set `NEEDS_REVIEW`.
+- If a change is stated but unclear, such as "as per PO, maybe a bit later", that field is ambiguous. Do not fall back to the PO value.
+- Set B must include real "as per PO" emails and lookalikes such as "same as last time". The PRD now requires this.
+
+### 2.12 D9 must recognise substitutions
+
+A supplier who offers `A-1-ALT` instead of `A-1` has answered that PO line. It should be a substitution (`ESCALATE_BUYER`), not a "not confirmed" line plus an unknown item. If code cannot tell which PO line the new item replaces, both go to `NEEDS_REVIEW`.
+
+## 3. Smaller edge cases
+
+**Default rule:** for a small edge case, choose the option that sends the order to a human, and log it here. Ask Praful only when a choice changes the data format or could wrongly `ACCEPT` an order.
+
+These were chosen under that rule, not decided one by one. None affects a Set A label.
+
+| # | Edge case | Choice |
 |---|---|---|
-| D2 | If a safety flag is raised but the order goes to `NEEDS_REVIEW`, is the safety action still returned? | Q5 and Q6 suggest yes, but do not cover incomplete or invalid orders |
-| D3 | For an email with several lines, does the safety action appear once per email or on every line? | Q12 makes decisions per line, but a safety flag belongs to the whole email |
-| D4 | If the safety LLM is unavailable, are the code patterns alone enough to continue? | Continuing could miss an attack; stopping blocks every order |
-| D5 | How is projected stock cover calculated? | Q11 settles the limit, not the formula or its inputs |
-| D6 | What happens if the confirmed currency differs from the PO? | The PRD extracts currency, but no rule uses it |
+| E1 | "All lines as per PO except line 2", with nothing else said about line 2 | The format cannot express an exclusion, and `"all"` would wrongly accept line 2. Use scope `"none"`, so every line without its own details is "not confirmed" and gets `NEEDS_REVIEW` |
+| E2 | One listed line does not match the PO, but others do | The supplier may mean a different PO. Any line copied from this statement that would be `ACCEPT` becomes `NEEDS_REVIEW` |
+| E3 | A listed line matches more than one PO line | Treat it as not matched (E2) |
+| E4 | `scope` and `lines` disagree, such as `"listed"` with no lines or `"all"` with some | Invalid LLM output: retry once, then `NEEDS_REVIEW` with nothing copied |
+| E5 | Delivery is before `stock_as_of`, but on time or not critical | Still `NEEDS_REVIEW`, even though cover may not matter |
+| E6 | Other checks when cover was not calculated (D13) | The engine needs a cover value, so it does not run. The line gets `NEEDS_REVIEW` with no order actions, and the buyer checks it in full |
+
+`lines` holds each line as the email names it, such as `"1"` or `"A-1"`. Code matches it to a PO line number or item, so the LLM never picks the PO line.
+
+No product questions are open.

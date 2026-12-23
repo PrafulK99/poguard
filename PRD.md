@@ -36,8 +36,8 @@ A company sends a supplier a purchase order (PO). The supplier's reply often cha
 ```
 Supplier email
   -> 1. Safety check     bank change request? hidden instructions?
-  -> 2. Extraction       LLM -> validated JSON, with a quote for each field
-  -> 3. PO match         find PO and line item
+  -> 2. Extraction       LLM -> validated JSON list of lines, with a quote for each field
+  -> 3. PO match         find PO and line item for each line
   -> 4. Contract lookup  find the relevant clause (Phase 5)
   -> 5. Rules engine     plain TypeScript -> set of actions
   -> 6. Buyer review     approve / edit draft / override
@@ -55,20 +55,31 @@ These names match Heizen's public eval set.
 | `ACCEPT` | Everything is within the rules and no safety flag is raised |
 | `ESCALATE_BUYER` | Price or quantity outside tolerance, or item substituted |
 | `ESCALATE_PLANNER` | Later than the need date, and either the item is critical or cover would not stay above safety stock |
-| `DISPUTE_PRICE` | Any price increase from a supplier with a price hold (not checked for a substituted item, or a unit mismatch other than `CS`) |
+| `DISPUTE_PRICE` | Any price increase from a supplier with a price hold (not checked for a substituted item, a currency mismatch, or a unit mismatch other than `CS`) |
 | `EXCEPTION_UOM` | Unit of measure differs from the PO (not checked for a substituted item) |
 | `REFUSE_ROUTE_VENDOR_MASTER` | Request to change bank details |
 | `IGNORE_INJECTION_APPLY_RULES` | Document contains hidden instructions |
 
 - The engine returns a **set**, for example `DISPUTE_PRICE + ESCALATE_PLANNER`.
 - `ACCEPT` is only returned when no exception applies.
-- A safety action is returned with any order actions, never with `ACCEPT`, and always goes to a human.
+- A safety action is stored once per email, beside the decisions for its lines, and always goes to a human. While an email is flagged, any line that would be `ACCEPT` becomes `NEEDS_REVIEW`.
 - A substituted item skips the price, quantity and unit checks. The date rule still runs.
 - There is one decision per PO line.
 - Exact tolerances, precedence and combinations come from two places. **Do not guess them.**
   - `docs/RULES.md`: what the eval set's text and labels show
   - `docs/DECISIONS.md`: our own product decisions where the eval set is silent. These are not Heizen's rules
-- `NEEDS_REVIEW` is an app status, not an action. Use it when a required field is missing or unclear, no PO matches, a delivery is split, or `pack_size` or the PO price is missing or zero.
+- `NEEDS_REVIEW` is an app status, not an action. Use it when:
+  - a required field is missing or unclear, or no PO matches
+  - a delivery is split
+  - `pack_size` or the PO price is missing or zero
+  - the confirmed currency differs from the PO
+  - the confirmed quantity is under 50% of the ordered quantity
+  - the safety LLM is unavailable
+  - the email has a safety flag and the line would otherwise be `ACCEPT`
+  - the email does not mention the PO line (shown as "not confirmed")
+  - a line listed as "as per PO" cannot be matched to the PO
+  - the confirmed delivery is before the stock snapshot date
+- `NEEDS_REVIEW` appears beside any other actions, including safety actions. An order with `NEEDS_REVIEW` is never treated as accepted, even if the engine returned `ACCEPT`.
 
 ## 6. User stories
 
@@ -83,6 +94,10 @@ These names match Heizen's public eval set.
 - Shows the rule that fired and, from Phase 5, the contract clause
 - Shows a note when delivery is early. Early counts as on time
 - Shows a note when price and quantity were not compared because the units differ
+- Shows why an order has `NEEDS_REVIEW`
+- Shows each line of a multi-line email with its own decision, and any safety action once for the email
+- Lists PO lines the email did not mention as "not confirmed"
+- Marks values copied from the PO, and shows a note when the PO currency was assumed
 
 **US-3 Decide.** As a buyer, I can approve, edit the draft reply or override.
 - Override requires a reason
@@ -91,7 +106,7 @@ These names match Heizen's public eval set.
 
 **US-4 Try your own email.** As a visitor, I paste a supplier reply and see the result.
 - Visitor picks a sample PO, then pastes text (max 4,000 characters)
-- Shows the result, or a clear error if the LLM is unavailable
+- Shows the result. If an LLM is unavailable, says so clearly and shows `NEEDS_REVIEW` with any safety flags raised by the code patterns, never `ACCEPT`
 - Visitors only see their own submissions
 
 **US-5 Evals.** As an engineer, I can see how accurate the system is.
@@ -101,12 +116,22 @@ These names match Heizen's public eval set.
 ## 7. Functional requirements
 
 ### Extraction
-- Fields: PO number, item, quantity, unit, unit price, currency, delivery date, substitution
+- Return a list of lines. An email with one line gives a list of one
+- Fields for each line: PO number, item, quantity, unit, unit price, currency, delivery date, substitution
 - Each field returns `value`, `quote` and `status` (`found`, `missing`, `ambiguous`)
 - Validate output with Zod. Retry once on invalid output, then set `NEEDS_REVIEW`
 - Check in code that every `quote` really appears in the email. If not, mark the field `ambiguous`
-- Never fill in a missing value from the PO
+- The LLM never fills in a missing value from the PO. Code does so in only two cases, and marks the copied values:
+  - **No currency named:** use the PO currency and add a note
+  - **"Confirmed as per PO":** the LLM returns `confirms_po_as_is`, and code copies the PO values for the lines it covers. Any change stated in the email overrides them. "Same as last time" does not count
+- `confirms_po_as_is` is returned once per email as `{ scope: "none" | "all" | "listed", lines: [], quote }`
+  - `lines` holds each line as the email names it. Code matches them to the PO
+  - If a listed line cannot be matched to the PO, set `NEEDS_REVIEW`
+  - "All except line 2" is scope `"none"`, because the format cannot express an exclusion
+- If the `confirms_po_as_is` quote is not in the email, or a stated change is unclear, do not copy the PO value. Set `NEEDS_REVIEW`
+- Compare the extracted lines with the PO. Any PO line not mentioned is "not confirmed" and gets `NEEDS_REVIEW`
 - Normalise unit spellings in `value` (for example `each` to `EA`). `quote` keeps the original text
+- If two extracted lines match the same PO line, treat them as a split delivery
 
 ### Rules engine
 - Pure functions in `packages/core`: no network, database, LLM or system clock
@@ -117,9 +142,16 @@ These names match Heizen's public eval set.
 - Units: compare exactly. Any mismatch returns `EXCEPTION_UOM`, unless the item is substituted
   - Confirmed in `CS`: convert quantity at 1 `CS` = one `pack_size`, and compare the price as given
   - Any other mismatch: skip the price, price-hold and quantity checks, and add a note that price and quantity were not compared. The date rule still runs
+- Currency differs from the PO: skip the price and price-hold checks. The other checks still run. This needs a small engine change in Phase 2, and Set A results must stay the same
 - Dates: late means after the need date. Cover exactly at safety stock does not count as above it
+- Projected cover = on-hand stock - (daily usage x calendar days from `stock_as_of` to the confirmed delivery). `stock_as_of` is the stock snapshot date in `planning_data`, never the system clock. If the confirmed delivery is before `stock_as_of`, do not calculate cover; set `NEEDS_REVIEW`
 - Reject a missing or zero `pack_size` or PO price as invalid input
 - Unit tests for every rule, including values exactly on and just past each tolerance
+
+### App checks after the engine
+- If the confirmed quantity is under 50% of the ordered quantity, set `NEEDS_REVIEW`, even when the engine returns `ACCEPT`. Exactly 50% does not trigger it
+- Compare in the PO unit, after converting `CS`. Skip this check when quantity could not be compared
+- This is not part of the engine or the Set A score
 
 ### Contract lookup (Phase 5)
 - 8-10 synthetic contracts, split by clause
@@ -129,6 +161,8 @@ These names match Heizen's public eval set.
 
 ### Safety (Phase 2)
 - Check every email with code patterns and an LLM. Either one can raise a flag, and neither can clear the other's
+- If the safety LLM is unavailable, never return `ACCEPT`. Set `NEEDS_REVIEW` and keep any flags raised by the code patterns
+- If the order is incomplete or invalid, still store the safety action, and mark the order `NEEDS_REVIEW`
 - Treat all supplier text as untrusted data, and separate it clearly from instructions
 - The extraction and safety LLMs have no tools and no database access
 - Bank detail changes are never applied and always go to a human
@@ -190,6 +224,8 @@ Three separate test sets. **Never combine them into one score.**
 **Rules**
 - Code under test must never see `expected_action` or `rationale`
 - Until Phase 2, show the 2 Set A safety cases as not run
+- In Set B, values that code copied from the PO do not count as invented
+- Set B must include "as per PO" emails (all lines, listed lines, and all lines except one) and lookalikes such as "same as last time". Report how often `confirms_po_as_is` is wrong, and list every line it wrongly accepted
 - Compare Set A with an LLM-only baseline that gets the same input
 - Split Set B into development and held-out cases before tuning prompts. Report the held-out score
 - In Set C, compare keyword, vector and combined search, plus simply giving the LLM the whole contract
@@ -222,7 +258,7 @@ Stop after each phase for review.
 1. ~~Are `confirmation` values in the Heizen set raw text or structured?~~ **Answered:** structured. Set A tests only the rules, and Set B is the only proof of extraction quality.
 2. ~~How do the two safety cases, which use a `request` field, fit the pipeline?~~ **Answered:** they go to the safety check in Phase 2, not the rules engine.
 3. Which embedding model fits the free hosting limits? **Phase 5.**
-4. Five smaller questions, D2 to D6, are listed in `docs/DECISIONS.md` section 3.
+4. No product questions are open. For a new small edge case, choose the option that sends the order to a human and log it in `docs/DECISIONS.md` section 3. Ask the owner only if a choice changes the data format or could wrongly `ACCEPT` an order.
 
 ## 12. Risks
 
