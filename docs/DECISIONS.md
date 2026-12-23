@@ -164,6 +164,8 @@ These were chosen under that rule, not decided one by one. None affects a Set A 
 | E18 | The sentence with the as-per-PO quote points to an earlier order, such as "last time", "previous order", "as usual" or "pehle jaisa" | Code rejects the claim, whatever the LLM says: no PO value is copied, and it is marked `needsReview`, so the app sets `NEEDS_REVIEW`. This can also catch a harmless email, such as "all confirmed, bank details same as before" in one sentence |
 | E19 | The sentence with the as-per-PO quote also states a quantity or price, and has no whole-order wording ("all", "everything", "sab", "as per PO"), such as "we confirm the order for 1000 kg at 150" | Code rejects the claim, as in E18. PO numbers, dates, line numbers and "3 items" do not count as quantities. "All 1000 kg" does not count as whole-order wording |
 | E20 | The LLM gives no unit, but a word that may be a unit or pack is beside the number or in the item name, such as "200 label rolls", "label rolls 200" or "5 boxes" | `ambiguous`. Code never assumes `EA` there. Known words are listed in `units.ts`, and any word in another script counts too. This includes "5000 carton boxes", because the email alone does not show whether a box is the item or the pack. Its Set B label is `null`, and Phase 3 can settle it by checking the PO |
+| E21 | The supplier claims "as per PO", but the email contains a quantity or price that no extracted line holds, such as "everything as per PO, only 4800 cartons" when the LLM missed the 4800 | Code rejects the claim, as in E18: nothing is copied, and it is marked `needsReview`. PO numbers, line numbers, phone and account numbers are ignored, but only when that is the clear reading. E22 covers dates. A number written twice needs two values. So some harmless emails go to review too, such as "44 instead of 40", a repeated quantity, an invoice number, a PIN code or an item code with digits. |
+| E22 | The supplier claims "as per PO", but the email contains a date that no extracted line holds, such as "everything as per PO, tape on 12 Jan" when the LLM missed the date | Rejected as in E21. A dispatch date counts too, because it is not a delivery date. So does a month with no day, such as "end of January", and a date that reads two ways, such as 10/01/2027. A date written twice needs two lines. So some harmless emails go to review too, such as one with an invoice date or a quoted email header |
 
 `lines` holds each line as the email names it, such as `"1"` or `"A-1"`. Code matches it to a PO line number or item, so the LLM never picks the PO line.
 
@@ -177,3 +179,26 @@ These were made before the first LLM run:
 - **EXT02:** the first draft was in Hinglish. During label review, Praful asked for it in plain English, with the label and tape as per PO and the carton still being checked. The email and its label were rewritten together.
 
 The other dev label changes follow rules above: D14 for the scope in DEV16 and DEV20, also before the first run, and E20 for the line 1 units in DEV08 and DEV09, after it.
+
+## 5. Frozen for the held-out run
+
+Frozen on 24 Dec 2026, before any held-out run:
+
+- **Prompts:** `extraction-3` and `safety-1`, with the models `openai/gpt-oss-120b` and `openai/gpt-oss-20b`
+- **Extraction code:** the extraction checks in `packages/core` and `packages/llm`, up to and including E22
+- **Safety code:** the patterns in `packages/core` and the safety check in `packages/llm`
+
+Do not change these before the held-out run. The first held-out result is the one to report. If any of them changes later, say so beside the score.
+
+### Known limits
+
+Found before the freeze and left unfixed. Each needs the LLM to read the email wrongly, and code would not catch it. If the email also claims "as per PO", the PO values could then be copied and the line wrongly accepted. None has happened with the current code in the 26 dev and dev-extra emails.
+
+- **A change with no number or date:** "tape is out of stock", "slightly less", "a bit late", "next Friday", "rate is revised", "rates are in USD", "packed in cases" or "brown tape instead".
+- **A small count in words with no unit:** "only two labels". With a unit, as in "ten rolls", it is caught.
+- **A quantity that looks like a line number or line count:** "label line 12" or "the 5 items".
+- **A value on the wrong line or in the wrong field:** code checks that some line holds each value, not that it is the right one.
+- **A dispatch date read as a delivery date:** a line then holds the date, so E22 does not fire.
+- **A claim that is not a confirmation:** "we cannot supply as per PO" or "we will tell you if everything is confirmed".
+- **"All" used for something else:** "we confirm 1000 at 150 and all documents will follow" still counts as the whole order, so other PO lines could be copied.
+- **A misspelt or unlisted unit:** "300 rols" is assumed to be `EA`. This one does not need an "as per PO" claim.

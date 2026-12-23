@@ -24,10 +24,13 @@ The LLM reads because supplier emails are messy. Code decides because rules must
 | Set A, LLM-only baseline | Same cases, no rules engine | [56/60](evals/results/set-a-baseline.json) |
 | Set B dev, first run | Emails with every value read correctly | [13/20](evals/results/set-b-dev-extraction-1.json) |
 | Set B dev, same replies after code fixes | As above | [17/20](evals/results/set-b-dev-extraction-1-rescored.json) |
+| Set B dev, latest prompt (`extraction-3`) | As above | [17/20](evals/results/set-b-dev-extraction-3.json) |
+| Set B dev-extra, latest prompt | 6 extra emails, mostly "as per PO" | [6/6](evals/results/set-b-dev-extra-extraction-3.json) |
 | Set B held-out | Unseen emails | Pending |
 
 - **60/60 is not accuracy on unseen orders.** I worked out the rules from the same labels. The baseline saw only the written rules, which do not settle the 4 cases it missed.
-- **17/20 is not an unseen score either.** I made the fixes after seeing these emails fail.
+- **17/20 and 6/6 are not unseen scores either.** I made the fixes after seeing emails in both sets fail.
+- **The gain came from code checks, not prompt changes.** The first run's replies score the same 17/20 and 6/6 with today's code.
 - Both Set A safety cases passed, for POGuard and for the baseline. They are scored separately from the 60.
 
 ## What failed and what I changed
@@ -36,9 +39,9 @@ Seven emails failed the first dev run, one of them for two reasons:
 
 - **Three were wrongly read as confirming the whole PO**, such as "same as last time". This could wrongly accept an order, so code now rejects these claims.
 - **Two had "rs" rejected as a currency.** Code now reads it as INR.
-- **Three had rolls counted as single pieces.** Code now marks the unit as unclear instead of guessing. These are the three that still fail.
+- **Three had rolls counted as single pieces.** Code now marks the unit as unclear instead of guessing. These three still fail with the first run's replies.
 
-I also changed the prompt. A run of the second version stopped at the daily Groq limit after 12 emails. The current third version has no saved run yet.
+I also changed the prompt twice. A run of the second version stopped at the daily Groq limit after 12 emails. The third version fails on the same three emails, though not always for the same reason. In one, the LLM missed a quantity. In an "as per PO" email, that could hide a change, so code now sends an order to review when no line accounts for a quantity or price in the email.
 
 ## Status
 

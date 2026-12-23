@@ -131,6 +131,7 @@ These names match Heizen's public eval set.
   - If a listed line cannot be matched to the PO, set `NEEDS_REVIEW`
   - "All except line 2" is scope `"none"`, because the format cannot express an exclusion
 - If the `confirms_po_as_is` quote is not in the email, or its sentence refers to an earlier order ("last time", "previous order", "pehle jaisa") or only confirms the quantity or price it states, or a stated change is unclear, do not copy the PO value. Set `NEEDS_REVIEW`
+- If "as per PO" is claimed but the email contains a quantity, price or date (including a dispatch date) that no extracted line holds, copy nothing and set `NEEDS_REVIEW`
 - Compare the extracted lines with the PO. Any PO line not mentioned is "not confirmed" and gets `NEEDS_REVIEW`
 - Normalise unit spellings in `value` (for example `each` to `EA`). `quote` keeps the original text
 - A plain count with no unit, such as "tape 300", means `EA`. Code sets it and marks it as assumed. If a unit or pack word is near the number, such as "200 label rolls" or "5 boxes", the unit is `ambiguous` instead

@@ -293,8 +293,8 @@ describe('items and lines', () => {
 });
 
 describe('confirms_po_as_is', () => {
-  const confirms = (text: string, claim: RawExtraction['confirms_po_as_is']) =>
-    check(text, { confirms_po_as_is: claim }).confirms_po_as_is;
+  const confirms = (text: string, claim: RawExtraction['confirms_po_as_is'], lines: RawLine[] = []) =>
+    check(text, { confirms_po_as_is: claim, lines }).confirms_po_as_is;
 
   it('accepts "all" and "listed" when the quote is real', () => {
     const all = { scope: 'all', lines: [], quote: 'Everything is confirmed' } as const;
@@ -361,7 +361,8 @@ describe('confirms_po_as_is', () => {
     'Everything is confirmed. It will reach you at the last minute.',
   ])('still accepts "%s"', (text) => {
     const quote = text.startsWith('Sab') ? 'Sab ok' : 'Everything is confirmed';
-    const result = confirms(text, { scope: 'all', lines: [], quote });
+    const line = rawLine(text.includes('5 Jan') ? { delivery_date: found('2027-01-05', '5 Jan') } : {});
+    const result = confirms(text, { scope: 'all', lines: [], quote }, [line]);
     expect(result).toEqual({ scope: 'all', lines: [], quote });
   });
 
@@ -401,7 +402,132 @@ describe('confirms_po_as_is', () => {
     ['PO-1042 is confirmed, delivery by 10 Jan 2027.', 'PO-1042 is confirmed'],
     ['We confirm the order. Price is 90.', 'We confirm the order.'],
   ])('still accepts the whole order for "%s"', (text, quote) => {
-    expect(confirms(text, { scope: 'all', lines: [], quote })).toEqual({ scope: 'all', lines: [], quote });
+    const line = rawLine({
+      ...(text.includes('500') ? { qty: found('500', '500') } : {}),
+      ...(text.includes('90') ? { price: found('90', '90') } : {}),
+      ...(text.includes('10 Jan') ? { delivery_date: found('2027-01-10', '10 Jan') } : {}),
+    });
+    expect(confirms(text, { scope: 'all', lines: [], quote }, [line])).toEqual({ scope: 'all', lines: [], quote });
+  });
+
+  describe('values that no line accounts for', () => {
+    const quote = 'Everything is confirmed as per PO';
+    const claim = { scope: 'all' as const, lines: [], quote };
+    const withText = (text: string, lines: RawLine[] = []) =>
+      confirms(`Subject: PO-1043\n\n${quote}. ${text}`, claim, lines);
+    const tape = rawLine({ item: found('tape', 'tape'), qty: found('300', '300'), price: found('40', '40') });
+
+    it.each([
+      ['a changed quantity', 'Only carton box will be 4800 pcs.', '4800'],
+      ['a changed price', 'Tape rate is now 44.', '44'],
+      ['a price with paise', 'Tape rate is now Rs.44.50/-', '44.50'],
+      ['a grouped number', 'Carton 1,50,000 only.', '1,50,000'],
+      ['a number in thousands', 'Carton 5k only.', '5'],
+      ['a number in words', 'Carton only five hundred.', 'hundred'],
+      ['a small number with a unit', 'Label only ten rolls.', 'ten'],
+      ['half', 'Can send half only.', 'half'],
+      ['another script', 'Carton ४८०० only.', '४८००'],
+      ['a number after a date', 'Tape by 10 Jan 4800 pcs.', '4800, 10 jan'],
+      ['a number that could be a year', 'Tape by 10 Jan 2027 pcs.', '2027, 10 jan'],
+      ['a price after a month', 'Rate from Jan 12 rs.', '12, jan'],
+      ['"may" as a verb', 'Tape rate 30 may change.', '30'],
+      ['a price per item', 'Price per item 12.', '12'],
+      ['a quantity after a line number', 'Line 2 200 rolls.', '200'],
+      ['a quantity beside "line"', 'Line 12 rolls.', '12'],
+      ['a number that starts its line', 'Rate is\n40. Thanks', '40'],
+      ['a number after a phone number', 'Call 98765 43210 48 of tape.', '48'],
+      ['the old value of a change', 'Tape rate 44 instead of 40.', '44, 40'],
+      ['a changed date', 'Tape on 12 Jan.', '12 jan'],
+      ['a date with the month first', 'Tape by January 12th.', 'january 12th'],
+      ['a date with its year', 'Tape on 12 Jan 2027.', '12 jan 2027'],
+      ['a date in figures', 'Tape on 13/01/2027.', '13/01/2027'],
+      ['a date that can be read two ways', 'Tape on 10/01/2027.', '10/01/2027'],
+      ['a date with no year in figures', 'Tape on 12/01.', '12, 01'],
+      ['a day without its month', 'Tape by the 12th.', '12'],
+      ['a month without a day', 'Tape by end of January.', 'january'],
+      ['the month of May', 'Tape in May.', 'in may'],
+      ['a dispatch date', 'We will dispatch everything on 4 January.', '4 january'],
+      ['two dates', 'Carton by 5 Jan and tape by 12 Jan.', '5 jan, 12 jan'],
+    ])('copies nothing for %s', (_name, text, numbers) => {
+      expect(withText(text)).toEqual({
+        scope: 'none',
+        lines: [],
+        quote,
+        problem: `No line accounts for this quantity, price or date: ${numbers}`,
+        needsReview: true,
+      });
+    });
+
+    it.each([
+      ['PO numbers', 'Our ref is PO 1043, order no. 1043.'],
+      ['line numbers', 'Lines 1, 2 and 3 are packed. Line 2 goes first. Item no. 3 is ready.'],
+      ['a range of lines', 'Lines 1-3 are packed.'],
+      ['counts of lines', 'All 3 items are packed. All three items are ready.'],
+      ['list numbers', '\n1. Carton box ok\n2. Label roll ok\n3) Tape ok'],
+      ['phone numbers', 'Call 98765 43210 or +91 98765-43210. Mobile: 9876543210'],
+      ['account numbers', 'A/c: TEST-991234567800, IFSC: EXAM0004567. Account number 123456789'],
+      ['words that are not quantities', 'Only one change, all three trucks are ready.'],
+    ])('ignores %s', (_name, text) => {
+      expect(withText(text)).toEqual(claim);
+    });
+
+    it('accepts numbers that a line holds, however they are written', () => {
+      expect(withText('Tape 300 pcs at Rs. 40.00.', [tape])).toEqual(claim);
+    });
+
+    it('needs one value for each time a number is written', () => {
+      expect(withText('Tape 300 at 40, label 300.', [tape]).problem).toContain(': 300');
+      expect(withText('Tape 40 at 40.', [rawLine({ price: found('40', '40') })]).problem).toContain(': 40');
+    });
+
+    const due = (date: string, quote: string) => rawLine({ delivery_date: found(date, quote) });
+
+    it('accepts dates that lines hold, however they are written', () => {
+      const text = 'Carton by 5 Jan, label by 8th January 2027, tape Jan 12, glue on 13/01/2027, foil 2027-01-10.';
+      const lines = [
+        due('2027-01-05', '5 Jan'),
+        due('2027-01-08', '8th January 2027'),
+        due('2027-01-12', 'Jan 12'),
+        due('2027-01-13', '13/01/2027'),
+        due('2027-01-10', '2027-01-10'),
+      ];
+      expect(withText(text, lines)).toEqual(claim);
+      expect(withText('By 5 Jan carton box, label by 5 Jan.', [lines[0]!, lines[0]!])).toEqual(claim);
+      expect(withText('First two items by 5 Jan.', [lines[0]!, lines[0]!])).toEqual(claim);
+    });
+
+    it('needs one line for each time a date is written, and the right date', () => {
+      const carton = due('2027-01-05', '5 Jan');
+      expect(withText('Carton by 5 Jan, tape by 5 Jan.', [carton]).problem).toContain(': 5 jan');
+      expect(withText('Carton by 5 Jan, tape by 12 Jan.', [carton]).problem).toContain(': 12 jan');
+      expect(withText('Carton by 5 Jan, tape by 5 Feb.', [carton]).problem).toContain(': 5 feb');
+    });
+
+    it('does not count a date that code rejected', () => {
+      const wrong = due('2027-01-12', 'on 10 Jan');
+      expect(withText('Tape on 10 Jan.', [wrong]).needsReview).toBe(true);
+    });
+
+    it('does not count a value that code rejected', () => {
+      const wrong = rawLine({ qty: found('5000', 'carton 4800') });
+      expect(withText('Only carton 4800.', [wrong]).needsReview).toBe(true);
+    });
+
+    it('covers listed lines too', () => {
+      const text = 'Lines 1 and 2 as per PO. Tape 250 pcs.';
+      const listed = { scope: 'listed' as const, lines: ['1', '2'], quote: 'Lines 1 and 2 as per PO' };
+      expect(confirms(text, listed)).toMatchObject({ scope: 'none', needsReview: true });
+      expect(confirms(text, listed, [rawLine({ qty: found('250', '250') })])).toEqual(listed);
+    });
+
+    it('does not take a quantity after "PO" for a PO number', () => {
+      const text = 'Everything is confirmed as per PO 200 rolls.';
+      expect(confirms(text, claim).problem).toBe('No line accounts for this quantity, price or date: 200');
+    });
+
+    it('trusts no PO number when the email names two, because one may be a quantity', () => {
+      expect(withText('Label as per PO 200.').problem).toContain('200');
+    });
   });
 
   it('does not take line numbers for quantities', () => {

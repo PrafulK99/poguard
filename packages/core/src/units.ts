@@ -63,6 +63,13 @@ export function findUnitWordBeside(text: string, value: string): string | null {
   return null;
 }
 
+/** True when the text goes straight on with a unit or a currency, so the number before it is a quantity or price. */
+export function startsWithMeasure(text: string): boolean {
+  const next = text.toLowerCase().match(/^[ \t]*(?:\([ \t]*|-)?(\p{L}+|[₹$€£%@/])/u)?.[1];
+  if (next === undefined) return false;
+  return unitWordIn([next]) !== null || /^(?:[₹$€£%@/]|rs|inr|usd|eur|gbp|rupees?|dollars?|euros?|pounds?|per)$/.test(next);
+}
+
 function unitWordIn(words: readonly string[]): string | null {
   return words.find((word) => UNIT_WORDS.has(word) || /[^\p{Script=Latin}]/u.test(word)) ?? null;
 }
