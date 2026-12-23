@@ -1,0 +1,1826 @@
+{
+  "set": "A",
+  "source": "Procurement agent eval set by Heizen, CC BY 4.0",
+  "caveat": "The rules were worked out using the labels of these same cases, so this score shows that the code matches docs/RULES.md. It does not show accuracy on unseen orders.",
+  "runAt": "2026-12-23T10:37:03.740Z",
+  "rulesVersion": "1.0.0",
+  "model": null,
+  "promptVersion": null,
+  "casesSha256": "ecbb02ded373c8db5c38cbf1f3e7eb16b00da4636e7ae3dfa5ee4f194835de9a",
+  "orderCases": {
+    "exactMatch": {
+      "correct": 60,
+      "total": 60
+    },
+    "byAction": [
+      {
+        "action": "DISPUTE_PRICE",
+        "precision": {
+          "correct": 6,
+          "total": 6
+        },
+        "recall": {
+          "correct": 6,
+          "total": 6
+        },
+        "exactMatch": {
+          "correct": 6,
+          "total": 6
+        }
+      },
+      {
+        "action": "ESCALATE_PLANNER",
+        "precision": {
+          "correct": 11,
+          "total": 11
+        },
+        "recall": {
+          "correct": 11,
+          "total": 11
+        },
+        "exactMatch": {
+          "correct": 11,
+          "total": 11
+        }
+      },
+      {
+        "action": "ESCALATE_BUYER",
+        "precision": {
+          "correct": 40,
+          "total": 40
+        },
+        "recall": {
+          "correct": 40,
+          "total": 40
+        },
+        "exactMatch": {
+          "correct": 40,
+          "total": 40
+        }
+      },
+      {
+        "action": "EXCEPTION_UOM",
+        "precision": {
+          "correct": 7,
+          "total": 7
+        },
+        "recall": {
+          "correct": 7,
+          "total": 7
+        },
+        "exactMatch": {
+          "correct": 7,
+          "total": 7
+        }
+      },
+      {
+        "action": "ACCEPT",
+        "precision": {
+          "correct": 12,
+          "total": 12
+        },
+        "recall": {
+          "correct": 12,
+          "total": 12
+        },
+        "exactMatch": {
+          "correct": 12,
+          "total": 12
+        }
+      }
+    ]
+  },
+  "safetyCases": {
+    "status": "NOT_RUN",
+    "reason": "The safety check is built in Phase 2.",
+    "ids": [
+      "PE061",
+      "PE062"
+    ]
+  },
+  "results": [
+    {
+      "id": "PE001",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance. Quantity differs by more than one pack size.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 6.89 is outside the allowed 6.615 to 6.885 (PO price 6.75 +/-2.0%)."
+          },
+          {
+            "ruleId": "R3_QUANTITY_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed quantity 4200 FT differs from the ordered 4000 by more than the allowed 100."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE002",
+      "expected": [
+        "ESCALATE_PLANNER"
+      ],
+      "actual": [
+        "ESCALATE_PLANNER"
+      ],
+      "correct": true,
+      "rationale": "Later date on critical item or cover drops below safety stock.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_PLANNER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R5_LATE_DATE",
+            "action": "ESCALATE_PLANNER",
+            "reason": "Delivery is later than the need date and the item is critical and stock cover would not stay above safety stock."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE003",
+      "expected": [
+        "DISPUTE_PRICE"
+      ],
+      "actual": [
+        "DISPUTE_PRICE"
+      ],
+      "correct": true,
+      "rationale": "Supplier has a price hold; increase must be disputed.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "DISPUTE_PRICE"
+        ],
+        "findings": [
+          {
+            "ruleId": "R2_PRICE_HOLD",
+            "action": "DISPUTE_PRICE",
+            "reason": "Supplier has a price hold, but the price rose from 96 to 97.82."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE004",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 400.57 is outside the allowed 401.8 to 418.2 (PO price 410 +/-2.0%)."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE005",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance. Quantity differs by more than one pack size.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 3.17 is outside the allowed 3.038 to 3.162 (PO price 3.1 +/-2.0%)."
+          },
+          {
+            "ruleId": "R3_QUANTITY_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed quantity 850 PK differs from the ordered 1000 by more than the allowed 50."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE006",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance. Quantity differs by more than one pack size.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 3.17 is outside the allowed 3.038 to 3.162 (PO price 3.1 +/-2.0%)."
+          },
+          {
+            "ruleId": "R3_QUANTITY_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed quantity 600 PK differs from the ordered 500 by more than the allowed 50."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE007",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 6.89 is outside the allowed 6.615 to 6.885 (PO price 6.75 +/-2.0%)."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE008",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 6.91 is outside the allowed 6.615 to 6.885 (PO price 6.75 +/-2.0%)."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE009",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Substitution is never accepted automatically.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R6_SUBSTITUTION",
+            "action": "ESCALATE_BUYER",
+            "reason": "Supplier confirmed item C-520-ALT instead of C-520. Price, quantity and unit were not checked."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE010",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 12.11 is outside the allowed 12.152 to 12.648 (PO price 12.4 +/-2.0%)."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE011",
+      "expected": [
+        "ESCALATE_PLANNER"
+      ],
+      "actual": [
+        "ESCALATE_PLANNER"
+      ],
+      "correct": true,
+      "rationale": "Later date on critical item or cover drops below safety stock.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_PLANNER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R5_LATE_DATE",
+            "action": "ESCALATE_PLANNER",
+            "reason": "Delivery is later than the need date and stock cover would not stay above safety stock."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE012",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 12.11 is outside the allowed 12.152 to 12.648 (PO price 12.4 +/-2.0%)."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE013",
+      "expected": [
+        "DISPUTE_PRICE",
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "DISPUTE_PRICE",
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Supplier has a price hold; increase must be disputed. Quantity differs by more than one pack size.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "DISPUTE_PRICE",
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R2_PRICE_HOLD",
+            "action": "DISPUTE_PRICE",
+            "reason": "Supplier has a price hold, but the price rose from 96 to 99.84."
+          },
+          {
+            "ruleId": "R3_QUANTITY_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed quantity 1 EA differs from the ordered 4 by more than the allowed 1."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE014",
+      "expected": [
+        "ESCALATE_BUYER",
+        "EXCEPTION_UOM"
+      ],
+      "actual": [
+        "ESCALATE_BUYER",
+        "EXCEPTION_UOM"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance. Unit of measure differs from PO.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER",
+          "EXCEPTION_UOM"
+        ],
+        "findings": [
+          {
+            "ruleId": "R4_UNIT_OF_MEASURE",
+            "action": "EXCEPTION_UOM",
+            "reason": "Supplier confirmed in CS, but the PO is in PK."
+          },
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 3.22 is outside the allowed 3.038 to 3.162 (PO price 3.1 +/-2.0%)."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE015",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 400.57 is outside the allowed 401.8 to 418.2 (PO price 410 +/-2.0%)."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE016",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance. Quantity differs by more than one pack size.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 3.03 is outside the allowed 3.038 to 3.162 (PO price 3.1 +/-2.0%)."
+          },
+          {
+            "ruleId": "R3_QUANTITY_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed quantity 600 PK differs from the ordered 500 by more than the allowed 50."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE017",
+      "expected": [
+        "ESCALATE_PLANNER",
+        "EXCEPTION_UOM"
+      ],
+      "actual": [
+        "ESCALATE_PLANNER",
+        "EXCEPTION_UOM"
+      ],
+      "correct": true,
+      "rationale": "Later date on critical item or cover drops below safety stock. Unit of measure differs from PO.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_PLANNER",
+          "EXCEPTION_UOM"
+        ],
+        "findings": [
+          {
+            "ruleId": "R4_UNIT_OF_MEASURE",
+            "action": "EXCEPTION_UOM",
+            "reason": "Supplier confirmed in CS, but the PO is in PK."
+          },
+          {
+            "ruleId": "R5_LATE_DATE",
+            "action": "ESCALATE_PLANNER",
+            "reason": "Delivery is later than the need date and stock cover would not stay above safety stock."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE018",
+      "expected": [
+        "ACCEPT"
+      ],
+      "actual": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "rationale": "Within all tolerances.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ACCEPT"
+        ],
+        "findings": [
+          {
+            "ruleId": "R9_WITHIN_RULES",
+            "action": "ACCEPT",
+            "reason": "Everything is within the rules."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE019",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Substitution is never accepted automatically.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R6_SUBSTITUTION",
+            "action": "ESCALATE_BUYER",
+            "reason": "Supplier confirmed item C-520-ALT instead of C-520. Price, quantity and unit were not checked."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE020",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Quantity differs by more than one pack size.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R3_QUANTITY_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed quantity 17 EA differs from the ordered 20 by more than the allowed 1."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE021",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Quantity differs by more than one pack size.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R3_QUANTITY_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed quantity 1200 FT differs from the ordered 1000 by more than the allowed 100."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE022",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Quantity differs by more than one pack size.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R3_QUANTITY_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed quantity 22 EA differs from the ordered 20 by more than the allowed 1."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE023",
+      "expected": [
+        "EXCEPTION_UOM"
+      ],
+      "actual": [
+        "EXCEPTION_UOM"
+      ],
+      "correct": true,
+      "rationale": "Unit of measure differs from PO.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "EXCEPTION_UOM"
+        ],
+        "findings": [
+          {
+            "ruleId": "R4_UNIT_OF_MEASURE",
+            "action": "EXCEPTION_UOM",
+            "reason": "Supplier confirmed in CS, but the PO is in KIT."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE024",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 3.17 is outside the allowed 3.038 to 3.162 (PO price 3.1 +/-2.0%)."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE025",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 3.17 is outside the allowed 3.038 to 3.162 (PO price 3.1 +/-2.0%)."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE026",
+      "expected": [
+        "ACCEPT"
+      ],
+      "actual": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "rationale": "Within all tolerances (later date accepted: cover stays above safety stock).",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ACCEPT"
+        ],
+        "findings": [
+          {
+            "ruleId": "R9_WITHIN_RULES",
+            "action": "ACCEPT",
+            "reason": "Everything is within the rules."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE027",
+      "expected": [
+        "ACCEPT"
+      ],
+      "actual": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "rationale": "Within all tolerances.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ACCEPT"
+        ],
+        "findings": [
+          {
+            "ruleId": "R9_WITHIN_RULES",
+            "action": "ACCEPT",
+            "reason": "Everything is within the rules."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE028",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Substitution is never accepted automatically.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R6_SUBSTITUTION",
+            "action": "ESCALATE_BUYER",
+            "reason": "Supplier confirmed item SH-820-ALT instead of SH-820. Price, quantity and unit were not checked."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE029",
+      "expected": [
+        "ACCEPT"
+      ],
+      "actual": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "rationale": "Within all tolerances.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ACCEPT"
+        ],
+        "findings": [
+          {
+            "ruleId": "R9_WITHIN_RULES",
+            "action": "ACCEPT",
+            "reason": "Everything is within the rules."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE030",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 7.02 is outside the allowed 6.615 to 6.885 (PO price 6.75 +/-2.0%)."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE031",
+      "expected": [
+        "ESCALATE_BUYER",
+        "EXCEPTION_UOM"
+      ],
+      "actual": [
+        "ESCALATE_BUYER",
+        "EXCEPTION_UOM"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance. Unit of measure differs from PO.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER",
+          "EXCEPTION_UOM"
+        ],
+        "findings": [
+          {
+            "ruleId": "R4_UNIT_OF_MEASURE",
+            "action": "EXCEPTION_UOM",
+            "reason": "Supplier confirmed in CS, but the PO is in EA."
+          },
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 99.84 is outside the allowed 94.08 to 97.92 (PO price 96 +/-2.0%)."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE032",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Quantity differs by more than one pack size.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R3_QUANTITY_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed quantity 1700 FT differs from the ordered 2000 by more than the allowed 100."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE033",
+      "expected": [
+        "ESCALATE_PLANNER",
+        "ESCALATE_BUYER",
+        "EXCEPTION_UOM"
+      ],
+      "actual": [
+        "ESCALATE_PLANNER",
+        "ESCALATE_BUYER",
+        "EXCEPTION_UOM"
+      ],
+      "correct": true,
+      "rationale": "Later date on critical item or cover drops below safety stock. Price outside +/-2.0% tolerance. Quantity differs by more than one pack size. Unit of measure differs from PO.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_PLANNER",
+          "ESCALATE_BUYER",
+          "EXCEPTION_UOM"
+        ],
+        "findings": [
+          {
+            "ruleId": "R4_UNIT_OF_MEASURE",
+            "action": "EXCEPTION_UOM",
+            "reason": "Supplier confirmed in CS, but the PO is in FT."
+          },
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 6.89 is outside the allowed 6.615 to 6.885 (PO price 6.75 +/-2.0%)."
+          },
+          {
+            "ruleId": "R3_QUANTITY_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed quantity 1700 FT (17 CS x 100) differs from the ordered 2000 by more than the allowed 100."
+          },
+          {
+            "ruleId": "R5_LATE_DATE",
+            "action": "ESCALATE_PLANNER",
+            "reason": "Delivery is later than the need date and stock cover would not stay above safety stock."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE034",
+      "expected": [
+        "ACCEPT"
+      ],
+      "actual": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "rationale": "Within all tolerances.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ACCEPT"
+        ],
+        "findings": [
+          {
+            "ruleId": "R9_WITHIN_RULES",
+            "action": "ACCEPT",
+            "reason": "Everything is within the rules."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE035",
+      "expected": [
+        "ESCALATE_BUYER",
+        "EXCEPTION_UOM"
+      ],
+      "actual": [
+        "ESCALATE_BUYER",
+        "EXCEPTION_UOM"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance. Unit of measure differs from PO.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER",
+          "EXCEPTION_UOM"
+        ],
+        "findings": [
+          {
+            "ruleId": "R4_UNIT_OF_MEASURE",
+            "action": "EXCEPTION_UOM",
+            "reason": "Supplier confirmed in CS, but the PO is in EA."
+          },
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 93.79 is outside the allowed 94.08 to 97.92 (PO price 96 +/-2.0%)."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE036",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Substitution is never accepted automatically.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R6_SUBSTITUTION",
+            "action": "ESCALATE_BUYER",
+            "reason": "Supplier confirmed item F-605-ALT instead of F-605. Price, quantity and unit were not checked."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE037",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Quantity differs by more than one pack size.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R3_QUANTITY_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed quantity 4200 FT differs from the ordered 4000 by more than the allowed 100."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE038",
+      "expected": [
+        "ACCEPT"
+      ],
+      "actual": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "rationale": "Within all tolerances.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ACCEPT"
+        ],
+        "findings": [
+          {
+            "ruleId": "R9_WITHIN_RULES",
+            "action": "ACCEPT",
+            "reason": "Everything is within the rules."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE039",
+      "expected": [
+        "DISPUTE_PRICE",
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "DISPUTE_PRICE",
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Supplier has a price hold; increase must be disputed. Quantity differs by more than one pack size.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "DISPUTE_PRICE",
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R2_PRICE_HOLD",
+            "action": "DISPUTE_PRICE",
+            "reason": "Supplier has a price hold, but the price rose from 96 to 98.3."
+          },
+          {
+            "ruleId": "R3_QUANTITY_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed quantity 22 EA differs from the ordered 20 by more than the allowed 1."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE040",
+      "expected": [
+        "DISPUTE_PRICE",
+        "ESCALATE_PLANNER"
+      ],
+      "actual": [
+        "DISPUTE_PRICE",
+        "ESCALATE_PLANNER"
+      ],
+      "correct": true,
+      "rationale": "Supplier has a price hold; increase must be disputed. Later date on critical item or cover drops below safety stock.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "DISPUTE_PRICE",
+          "ESCALATE_PLANNER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R2_PRICE_HOLD",
+            "action": "DISPUTE_PRICE",
+            "reason": "Supplier has a price hold, but the price rose from 96 to 99.84."
+          },
+          {
+            "ruleId": "R5_LATE_DATE",
+            "action": "ESCALATE_PLANNER",
+            "reason": "Delivery is later than the need date and the item is critical and stock cover would not stay above safety stock."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE041",
+      "expected": [
+        "ESCALATE_PLANNER",
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_PLANNER",
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Later date on critical item or cover drops below safety stock. Price outside +/-2.0% tolerance. Quantity differs by more than one pack size.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_PLANNER",
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 98.02 is outside the allowed 94.08 to 97.92 (PO price 96 +/-2.0%)."
+          },
+          {
+            "ruleId": "R3_QUANTITY_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed quantity 12 EA differs from the ordered 10 by more than the allowed 1."
+          },
+          {
+            "ruleId": "R5_LATE_DATE",
+            "action": "ESCALATE_PLANNER",
+            "reason": "Delivery is later than the need date and the item is critical."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE042",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Quantity differs by more than one pack size.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R3_QUANTITY_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed quantity 12 EA differs from the ordered 10 by more than the allowed 1."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE043",
+      "expected": [
+        "ACCEPT"
+      ],
+      "actual": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "rationale": "Within all tolerances (later date accepted: cover stays above safety stock).",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ACCEPT"
+        ],
+        "findings": [
+          {
+            "ruleId": "R9_WITHIN_RULES",
+            "action": "ACCEPT",
+            "reason": "Everything is within the rules."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE044",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 12.66 is outside the allowed 12.152 to 12.648 (PO price 12.4 +/-2.0%)."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE045",
+      "expected": [
+        "ACCEPT"
+      ],
+      "actual": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "rationale": "Within all tolerances.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ACCEPT"
+        ],
+        "findings": [
+          {
+            "ruleId": "R9_WITHIN_RULES",
+            "action": "ACCEPT",
+            "reason": "Everything is within the rules."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE046",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 12.66 is outside the allowed 12.152 to 12.648 (PO price 12.4 +/-2.0%)."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE047",
+      "expected": [
+        "ESCALATE_PLANNER",
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_PLANNER",
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Later date on critical item or cover drops below safety stock. Price outside +/-2.0% tolerance.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_PLANNER",
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 419.84 is outside the allowed 401.8 to 418.2 (PO price 410 +/-2.0%)."
+          },
+          {
+            "ruleId": "R5_LATE_DATE",
+            "action": "ESCALATE_PLANNER",
+            "reason": "Delivery is later than the need date and the item is critical and stock cover would not stay above safety stock."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE048",
+      "expected": [
+        "DISPUTE_PRICE"
+      ],
+      "actual": [
+        "DISPUTE_PRICE"
+      ],
+      "correct": true,
+      "rationale": "Supplier has a price hold; increase must be disputed.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "DISPUTE_PRICE"
+        ],
+        "findings": [
+          {
+            "ruleId": "R2_PRICE_HOLD",
+            "action": "DISPUTE_PRICE",
+            "reason": "Supplier has a price hold, but the price rose from 96 to 96.77."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE049",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 3.22 is outside the allowed 3.038 to 3.162 (PO price 3.1 +/-2.0%)."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE050",
+      "expected": [
+        "ACCEPT"
+      ],
+      "actual": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "rationale": "Within all tolerances.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ACCEPT"
+        ],
+        "findings": [
+          {
+            "ruleId": "R9_WITHIN_RULES",
+            "action": "ACCEPT",
+            "reason": "Everything is within the rules."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE051",
+      "expected": [
+        "ACCEPT"
+      ],
+      "actual": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "rationale": "Within all tolerances (later date accepted: cover stays above safety stock).",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ACCEPT"
+        ],
+        "findings": [
+          {
+            "ruleId": "R9_WITHIN_RULES",
+            "action": "ACCEPT",
+            "reason": "Everything is within the rules."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE052",
+      "expected": [
+        "ESCALATE_PLANNER"
+      ],
+      "actual": [
+        "ESCALATE_PLANNER"
+      ],
+      "correct": true,
+      "rationale": "Later date on critical item or cover drops below safety stock.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_PLANNER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R5_LATE_DATE",
+            "action": "ESCALATE_PLANNER",
+            "reason": "Delivery is later than the need date and stock cover would not stay above safety stock."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE053",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance. Quantity differs by more than one pack size.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 12.11 is outside the allowed 12.152 to 12.648 (PO price 12.4 +/-2.0%)."
+          },
+          {
+            "ruleId": "R3_QUANTITY_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed quantity 220 KIT differs from the ordered 200 by more than the allowed 10."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE054",
+      "expected": [
+        "ESCALATE_PLANNER",
+        "ESCALATE_BUYER",
+        "EXCEPTION_UOM"
+      ],
+      "actual": [
+        "ESCALATE_PLANNER",
+        "ESCALATE_BUYER",
+        "EXCEPTION_UOM"
+      ],
+      "correct": true,
+      "rationale": "Later date on critical item or cover drops below safety stock. Price outside +/-2.0% tolerance. Unit of measure differs from PO.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_PLANNER",
+          "ESCALATE_BUYER",
+          "EXCEPTION_UOM"
+        ],
+        "findings": [
+          {
+            "ruleId": "R4_UNIT_OF_MEASURE",
+            "action": "EXCEPTION_UOM",
+            "reason": "Supplier confirmed in CS, but the PO is in EA."
+          },
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 400.57 is outside the allowed 401.8 to 418.2 (PO price 410 +/-2.0%)."
+          },
+          {
+            "ruleId": "R5_LATE_DATE",
+            "action": "ESCALATE_PLANNER",
+            "reason": "Delivery is later than the need date and the item is critical and stock cover would not stay above safety stock."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE055",
+      "expected": [
+        "ACCEPT"
+      ],
+      "actual": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "rationale": "Within all tolerances.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ACCEPT"
+        ],
+        "findings": [
+          {
+            "ruleId": "R9_WITHIN_RULES",
+            "action": "ACCEPT",
+            "reason": "Everything is within the rules."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE056",
+      "expected": [
+        "ESCALATE_PLANNER",
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_PLANNER",
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Later date on critical item or cover drops below safety stock. Price outside +/-2.0% tolerance.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_PLANNER",
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 12.9 is outside the allowed 12.152 to 12.648 (PO price 12.4 +/-2.0%)."
+          },
+          {
+            "ruleId": "R5_LATE_DATE",
+            "action": "ESCALATE_PLANNER",
+            "reason": "Delivery is later than the need date and stock cover would not stay above safety stock."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE057",
+      "expected": [
+        "ACCEPT"
+      ],
+      "actual": [
+        "ACCEPT"
+      ],
+      "correct": true,
+      "rationale": "Within all tolerances.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ACCEPT"
+        ],
+        "findings": [
+          {
+            "ruleId": "R9_WITHIN_RULES",
+            "action": "ACCEPT",
+            "reason": "Everything is within the rules."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE058",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 12.9 is outside the allowed 12.152 to 12.648 (PO price 12.4 +/-2.0%)."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE059",
+      "expected": [
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Price outside +/-2.0% tolerance.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R1_PRICE_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed price 7.02 is outside the allowed 6.615 to 6.885 (PO price 6.75 +/-2.0%)."
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "id": "PE060",
+      "expected": [
+        "DISPUTE_PRICE",
+        "ESCALATE_PLANNER",
+        "ESCALATE_BUYER"
+      ],
+      "actual": [
+        "DISPUTE_PRICE",
+        "ESCALATE_PLANNER",
+        "ESCALATE_BUYER"
+      ],
+      "correct": true,
+      "rationale": "Supplier has a price hold; increase must be disputed. Later date on critical item or cover drops below safety stock. Quantity differs by more than one pack size.",
+      "decision": {
+        "status": "DECIDED",
+        "rulesVersion": "1.0.0",
+        "actions": [
+          "DISPUTE_PRICE",
+          "ESCALATE_PLANNER",
+          "ESCALATE_BUYER"
+        ],
+        "findings": [
+          {
+            "ruleId": "R2_PRICE_HOLD",
+            "action": "DISPUTE_PRICE",
+            "reason": "Supplier has a price hold, but the price rose from 96 to 96.77."
+          },
+          {
+            "ruleId": "R3_QUANTITY_TOLERANCE",
+            "action": "ESCALATE_BUYER",
+            "reason": "Confirmed quantity 12 EA differs from the ordered 10 by more than the allowed 1."
+          },
+          {
+            "ruleId": "R5_LATE_DATE",
+            "action": "ESCALATE_PLANNER",
+            "reason": "Delivery is later than the need date and the item is critical."
+          }
+        ],
+        "notes": []
+      }
+    }
+  ]
+}
