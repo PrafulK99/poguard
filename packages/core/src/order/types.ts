@@ -43,6 +43,9 @@ export interface SafetyOutcome {
 export interface OrderInput {
   /** The PO this reply was filed under. */
   readonly po: PurchaseOrder;
+  /** True when a person picked the PO for this email. It is then used if the email names none. */
+  readonly poWasChosen: boolean;
+  readonly emailText: string;
   /** Null when the LLM gave no usable answer. */
   readonly extraction: CheckedExtraction | null;
   readonly safety: SafetyOutcome;
@@ -122,12 +125,18 @@ export interface LineNote {
   readonly message: string;
 }
 
+export interface OrderNote {
+  readonly code: 'PO_ASSUMED';
+  readonly message: string;
+}
+
 export interface OrderDecision {
   readonly status: Status;
   readonly rulesVersion: string;
   /** Once per email, never per line. */
   readonly safetyActions: readonly Action[];
   readonly reasons: readonly ReviewReason<EmailReasonCode>[];
+  readonly notes: readonly OrderNote[];
   /** One for each PO line, in order. */
   readonly lines: readonly LineDecision[];
   /** What the email said about items that match no PO line. */

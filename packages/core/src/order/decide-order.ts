@@ -5,6 +5,7 @@ import type { CheckedExtraction } from '../extraction.ts';
 import { classifyDelivery } from '../planning.ts';
 import { DEFAULT_RULES, type RuleSettings } from '../rules.ts';
 import { matchLines, type MatchedLine, type MatchResult } from './match.ts';
+import { mayNameOrder } from './po-reference.ts';
 import { stockCoverAt } from './stock-cover.ts';
 import type {
   EmailReasonCode,
@@ -52,13 +53,17 @@ export function decideOrder(input: OrderInput, rules: RuleSettings = DEFAULT_RUL
     rulesVersion: rules.version,
     safetyActions: ACTIONS.filter((action) => safety.actions.includes(action)),
     reasons,
+    notes: usesChosenPo(input)
+      ? [{ code: 'PO_ASSUMED', message: `The email names no PO, so the chosen ${po.number} was used.` }]
+      : [],
     lines,
     unmatched: matched.unmatched,
   };
 }
 
 /** Everything about the email as a whole that stops ACCEPT on every line. */
-function emailReasons({ po, extraction, safety, hasEarlierReply }: OrderInput): EmailReason[] {
+function emailReasons(input: OrderInput): EmailReason[] {
+  const { po, extraction, safety, hasEarlierReply } = input;
   const reasons: EmailReason[] = [];
   if (safety.flags.length > 0 || safety.actions.length > 0) {
     reasons.push({ code: 'SAFETY_FLAG', message: `The safety check raised: ${safety.flags.join(', ') || 'an action'}.` });
@@ -75,13 +80,24 @@ function emailReasons({ po, extraction, safety, hasEarlierReply }: OrderInput): 
     reasons.push({ code: 'EXTRACTION_FAILED', message: 'The email could not be read automatically.' });
     return reasons;
   }
-  reasons.push(...poNumberReasons(po.number, extraction), ...claimReasons(extraction));
+  if (!usesChosenPo(input)) reasons.push(...poNumberReasons(po.number, extraction, input.poWasChosen));
+  reasons.push(...claimReasons(extraction));
   return reasons;
 }
 
-function poNumberReasons(expected: string, { po_number: stated }: CheckedExtraction): EmailReason[] {
+/** Only when the LLM found no PO number and code finds nothing in the text that could be one. */
+const usesChosenPo = ({ extraction, poWasChosen, emailText }: OrderInput) =>
+  poWasChosen && extraction?.po_number.status === 'missing' && !mayNameOrder(emailText);
+
+function poNumberReasons(
+  expected: string,
+  { po_number: stated }: CheckedExtraction,
+  poWasChosen: boolean,
+): EmailReason[] {
   if (stated.status === 'missing') {
-    return [{ code: 'PO_NUMBER_MISSING', message: 'The email does not name a PO.' }];
+    return poWasChosen
+      ? [{ code: 'PO_NUMBER_UNCLEAR', message: 'The email may name an order, but its number could not be read.' }]
+      : [{ code: 'PO_NUMBER_MISSING', message: 'The email does not name a PO.' }];
   }
   if (stated.status === 'ambiguous') {
     return [{ code: 'PO_NUMBER_UNCLEAR', message: `The PO number is not clear: ${stated.problem}.` }];

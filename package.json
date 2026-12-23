@@ -12,6 +12,7 @@
     "test:api": "pnpm --filter @poguard/api test",
     "db:migrate": "pnpm --filter @poguard/api migrate",
     "db:seed": "pnpm --filter @poguard/api seed",
+    "db:cleanup": "pnpm --filter @poguard/api cleanup",
     "api": "pnpm --filter @poguard/api start",
     "eval:a": "node evals/src/run-set-a.ts",
     "eval:a:safety": "node --env-file-if-exists=.env evals/src/run-set-a-safety.ts",

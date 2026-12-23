@@ -2,14 +2,14 @@ import 'reflect-metadata';
 import { randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { NestFactory } from '@nestjs/core';
-import { FakeProvider } from '@poguard/llm';
+import { FakeProvider, type LlmProvider } from '@poguard/llm';
 import { expect, inject } from 'vitest';
 import { AppModule } from '../src/app.module.ts';
 import { connect, type Database } from '../src/database.ts';
+import { DEMO_DATE } from '../src/demo-date.ts';
 import type { Prisma } from '../src/generated/prisma/client.ts';
 import { Pipeline } from '../src/messages/pipeline.ts';
-
-export const TODAY = '2026-12-23';
+import { VISITOR_COOKIE } from '../src/visitor.ts';
 
 // ---------- What the fake LLM answers ----------
 
@@ -66,6 +66,7 @@ export type Message = Record<string, unknown> & {
   readonly finished: boolean;
   readonly safetyActions: string[];
   readonly reasons: { code: string }[];
+  readonly notes: { code: string }[];
   readonly lines: {
     status: string;
     actions: string[];
@@ -91,14 +92,14 @@ export class TestApp {
     this.#answers = answers;
   }
 
-  static async start(): Promise<TestApp> {
+  static async start({ secureCookie = false } = {}): Promise<TestApp> {
     const db = connect(inject('databaseUrl'));
     const answers: Answers = { safety: NO_FLAGS, extraction: null };
     const provider = new FakeProvider(({ schemaName }) =>
       schemaName === 'safety_check' ? answers.safety : answers.extraction,
     );
     const app = await NestFactory.create<NestExpressApplication>(
-      AppModule.with({ db, provider, today: () => TODAY }),
+      AppModule.with({ db, llm: { name: 'fake', provider }, secureCookie }),
       { logger: false },
     );
     await app.listen(0, '127.0.0.1');
@@ -107,13 +108,16 @@ export class TestApp {
 
   stop = () => this.#app.close();
 
-  get pipeline(): Pipeline {
-    return this.#app.get(Pipeline);
-  }
-
   /** What the LLM will answer from now on. */
   answer(extraction: unknown, safety: unknown = NO_FLAGS) {
     Object.assign(this.#answers, { extraction, safety });
+  }
+
+  /** An email in the shared inbox, as a mail connector would deliver it. */
+  async receive(poNumber: string, text: string, provider: LlmProvider = this.provider, name: 'fake' | 'groq' = 'fake') {
+    const pipeline = new Pipeline(this.db, { name, provider });
+    const id = await pipeline.receive({ poNumber, text, receivedAt: DEMO_DATE, visitorId: null });
+    return id as string;
   }
 
   async call(method: 'GET' | 'POST', path: string, options: { visitor?: string | undefined; body?: unknown } = {}) {
@@ -121,11 +125,11 @@ export class TestApp {
       method,
       headers: {
         'content-type': 'application/json',
-        ...(options.visitor === undefined ? {} : { 'x-visitor-id': options.visitor }),
+        ...(options.visitor === undefined ? {} : { cookie: `${VISITOR_COOKIE}=${options.visitor}` }),
       },
       ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
     });
-    return { status: response.status, body: (await response.json()) as never };
+    return { status: response.status, body: (await response.json()) as never, headers: response.headers };
   }
 
   /** Sends an email the way a visitor does. Every call is a new visitor unless one is given. */

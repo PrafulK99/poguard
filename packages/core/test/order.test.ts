@@ -66,7 +66,15 @@ const reply = (lines: CheckedLine[], confirms: CheckedExtraction['confirms_po_as
 const safe: SafetyOutcome = { flags: [], actions: [], llm: { status: 'ok' }, blocksAccept: false };
 
 const run = (order: PurchaseOrder, extraction: CheckedExtraction | null, changes: Partial<OrderInput> = {}) =>
-  decideOrder({ po: order, extraction, safety: safe, hasEarlierReply: false, ...changes });
+  decideOrder({
+    po: order,
+    poWasChosen: false,
+    emailText: '',
+    extraction,
+    safety: safe,
+    hasEarlierReply: false,
+    ...changes,
+  });
 const one = (line: PurchaseOrderLine, changes: Partial<CheckedLine> = {}) =>
   run(po(line), reply([stated(line, changes)]));
 const codes = (reasons: readonly { code: string }[]) => reasons.map(({ code }) => code);
@@ -172,6 +180,56 @@ describe('the email as a whole', () => {
 
   it('never accepts a PO with no lines', () => {
     expect(run(po(), reply([], all)).status).toBe('NEEDS_REVIEW');
+  });
+});
+
+describe('the chosen PO', () => {
+  const unnamed: CheckedExtraction = { ...reply([stated(tape)]), po_number: missing };
+  const choose = (emailText: string, extraction = unnamed) => run(po(tape), extraction, { poWasChosen: true, emailText });
+
+  it.each([
+    'tape 300 pcs at rs 40',
+    'Everything as per PO. 300 pcs tape',
+    'We confirm the order 1000 kg by 10 Jan',
+    'Order 10 Jan tak ho jayega',
+    'order 5,000 pcs, call 98765 43210',
+  ])('is used, with a note, when the email names none: "%s"', (text) => {
+    const result = choose(text);
+    expect(result).toMatchObject({ status: 'ACCEPTED', reasons: [] });
+    expect(codes(result.notes)).toEqual(['PO_ASSUMED']);
+  });
+
+  it.each([
+    'PO-1043 tape 300 pcs',
+    'PO 9999 tape 300 pcs',
+    'Purchase order 9999: tape',
+    'Purchase Order No. 9999',
+    'Your order #9999 is confirmed',
+    'order number is 9999',
+    'PO ref: AB-9999',
+    'Ref 9999/27',
+    'Re: #9999',
+  ])('is not used when the LLM missed a number in "%s"', (text) => {
+    const result = choose(text);
+    expect(codes(result.reasons)).toEqual(['PO_NUMBER_UNCLEAR']);
+    expect(result).toMatchObject({ status: 'NEEDS_REVIEW', notes: [], lines: [{ actions: [] }] });
+  });
+
+  it('never replaces a PO number that is unclear or different', () => {
+    for (const po_number of [unclear, found('PO-9999')]) {
+      expect(choose('tape', { ...unnamed, po_number })).toMatchObject({ status: 'NEEDS_REVIEW', notes: [] });
+    }
+  });
+
+  it('is not used for an email that nobody filed by hand', () => {
+    const result = run(po(tape), unnamed, { emailText: 'tape 300 pcs' });
+    expect(codes(result.reasons)).toEqual(['PO_NUMBER_MISSING']);
+    expect(result.notes).toEqual([]);
+  });
+
+  it('does not hide other reasons', () => {
+    const result = run(po(tape), unnamed, { poWasChosen: true, emailText: 'tape', safety: { ...safe, blocksAccept: true } });
+    expect(result).toMatchObject({ status: 'NEEDS_REVIEW', notes: [{ code: 'PO_ASSUMED' }] });
   });
 });
 

@@ -2,7 +2,7 @@
 
 **Decided by:** Praful Kharpuriye, 23 Dec 2026
 
-These are POGuard's own product decisions, **not Heizen's rules**. They answer the questions that `RULES.md` section 8 left open because the Heizen data does not settle them, plus questions D1 to D17, which came up later. Section 3 holds the rule for smaller edge cases and the choices made under it. Do not present them as part of the eval set.
+These are POGuard's own product decisions, **not Heizen's rules**. They answer the questions that `RULES.md` section 8 left open because the Heizen data does not settle them, plus questions D1 to D21, which came up later. Section 3 holds the rule for smaller edge cases and the choices made under it. Do not present them as part of the eval set.
 
 `RULES.md` stays the record of what the data shows. Where it marks a point **Open**, this file gives the answer.
 
@@ -39,6 +39,10 @@ These are POGuard's own product decisions, **not Heizen's rules**. They answer t
 | D15 | A plain count with no unit, such as "tape 300" | Code sets the unit to `EA` and marks it as assumed. It does not do this when a unit or pack word is near the number (E20). The mark must stay with the value. If the PO unit is not `EA`, the result is `EXCEPTION_UOM` | None. Set A always gives a unit |
 | D16 | PO number and safety flags | One PO number per email, not per line, as Set B labels it. An email can raise both safety flags | None |
 | D17 | Another reply for the same PO | Every reply after the first gets `NEEDS_REVIEW`, even if it matches the PO, because it may change an earlier one. The first decision is not changed, but it shows that a later reply exists. Visitor tries are kept apart (E24) | None. Every case has one reply |
+| D18 | A visitor picks a PO, and the email names none | Use the picked PO and show a note. This can lead to `ACCEPT`. It does not apply if the text may name an order that the LLM missed (E23), or to an email that no visitor filed | None. Set A has no emails |
+| D19 | The day a visitor's email arrives | Always 23 Dec 2026, the demo date. The API returns it, so the web app can show it | None. As D18 |
+| D20 | Who sees what | An anonymous session cookie identifies each visitor. They see the shared samples, their own emails and their own reviews, and nobody else's | None. Not part of the rules |
+| D21 | Deleting data | Visitor emails and reviews older than 24 hours can be deleted, by one cleanup function only. The shared samples and their logs can never be deleted | None. As D20 |
 
 **Checked against the data:** with these decisions, the rules still give the expected action set in all 60 order cases. The 2 safety cases could not be tested the same way, because they need the Phase 2 safety check.
 
@@ -167,17 +171,18 @@ These were chosen under that rule, not decided one by one. None affects a Set A 
 | E20 | The LLM gives no unit, but a word that may be a unit or pack is beside the number or in the item name, such as "200 label rolls", "label rolls 200" or "5 boxes" | `ambiguous`. Code never assumes `EA` there. Known words are listed in `units.ts`, and any word in another script counts too. This includes "5000 carton boxes", because the email alone does not show whether a box is the item or the pack. Its Set B label is `null`, and Phase 3 can settle it by checking the PO |
 | E21 | The supplier claims "as per PO", but the email contains a quantity or price that no extracted line holds, such as "everything as per PO, only 4800 cartons" when the LLM missed the 4800 | Code rejects the claim, as in E18: nothing is copied, and it is marked `needsReview`. PO numbers, line numbers, phone and account numbers are ignored, but only when that is the clear reading. E22 covers dates. A number written twice needs two values. So some harmless emails go to review too, such as "44 instead of 40", a repeated quantity, an invoice number, a PIN code or an item code with digits. |
 | E22 | The supplier claims "as per PO", but the email contains a date that no extracted line holds, such as "everything as per PO, tape on 12 Jan" when the LLM missed the date | Rejected as in E21. A dispatch date counts too, because it is not a delivery date. So does a month with no day, such as "end of January", and a date that reads two ways, such as 10/01/2027. A date written twice needs two lines. So some harmless emails go to review too, such as one with an invoice date or a quoted email header |
-| E23 | The email names no PO, two POs, or not the PO it was filed under | `NEEDS_REVIEW`, even when a visitor picked the PO. If it names another PO, its lines are not compared and nothing is copied |
-| E24 | Visitor tries | Each try stands alone. It is never compared with other replies and never counts as a reply in the inbox, so visitors can test the same PO twice. Only the visitor who sent it can see it |
+| E23 | The email names two POs, or not the PO it was filed under. Or the LLM finds no PO number, but the text has one, or has something like "order no. 4471" or "#4471" | `NEEDS_REVIEW`, even when a visitor picked the PO. If it names another PO, its lines are not compared and nothing is copied. A number of three digits or more after "order", "PO" or "ref" counts, unless a unit follows it, as in "order 1000 kg" |
+| E24 | Visitor tries | Each try stands alone. It is never compared with other replies and never counts as a reply in the inbox, so visitors can test the same PO twice |
 | E25 | The email names an item only in part, or with extra words, such as "turmeric" for "turmeric powder" | It may be another item, so the line gets `NEEDS_REVIEW`. An exact name, a line number or an alias saved with the PO line is a full match |
 | E26 | An email needs review, but one of its lines is already an exception | The line keeps its own actions and stays an exception. The order is `NEEDS_REVIEW` |
 | E27 | What counts as "accepted by PO reference" | An accepted line where code copied the quantity, unit, price or date. A currency copied together with the price is listed too. An assumed currency (D10) or `EA` (D15) alone gets its own note, not this mark |
 | E28 | A substitute that does not say what it replaces | If the PO has one line, it replaces that line. Otherwise the name of exactly one PO line must be in the words that offer it, or both go to review (2.12) |
 | E29 | A substitute with the same name as the PO item, such as another brand of tape | Still `ESCALATE_BUYER`. The engine alone sees a substitute only by its different name |
 | E30 | A crash or bug after the email is saved | The email has no decision. It shows as `NEEDS_REVIEW` and unfinished |
-| E31 | What a review can do | Approve means agreeing with the actions shown, so it is refused on `NEEDS_REVIEW`. An override needs a reason and actions for every line that needs review. One review per email. It never changes the first decision or removes a safety action |
+| E31 | What a review can do | Approve means agreeing with the actions shown, so it is refused on `NEEDS_REVIEW`. An override needs a reason and actions for every line that needs review. One review per email from each visitor. It never changes the first decision or removes a safety action |
 | E32 | The box or pack unit in E20 | Not settled from the PO. It stays `NEEDS_REVIEW` |
-| E33 | The day a visitor's email arrives | Today's date in India. It only settles the year of a date such as "10 Jan" |
+| E33 | A visitor's cookie is missing or damaged | The visitor gets a new one and starts with an empty history |
+| E34 | A visitor reviews their email just before the cleanup deletes it | The review goes too, however new it is |
 
 `lines` holds each line as the email names it, such as `"1"` or `"A-1"`. Code matches it to a PO line number or item, so the LLM never picks the PO line.
 
@@ -220,10 +225,12 @@ Found before the freeze and left unfixed. Each needs the LLM to read the email w
 - **One accept gate:** only `finishLine` in `packages/core/src/order/decide-order.ts` can return `ACCEPT`, and only with no review reason on the line or the email.
 - **The database checks it again:** it refuses `ACCEPT` beside a review reason, and copied values without the "accepted by PO reference" mark.
 - **The mark does not cover every known limit.** It finds wrong copies. It cannot find a misreading where the email stated every value, such as a dispatch date read as a delivery date, or "300 rols" assumed to be `EA`.
-- **No live LLM yet:** the API answers the seed emails from stored replies. Any other text is treated as an LLM outage and gets `NEEDS_REVIEW`.
+- **The database limits deletes too:** a row can be deleted only during the cleanup, and only if it is visitor data older than 24 hours.
+- **Every connection uses UTC.** Prisma's driver assumes it. On a server set to India time, timestamps were saved 5h30 too early, so visitor data would have been deleted after 18.5 hours.
+- **No live LLM by default:** the API answers the seed emails from stored replies. Any other text is treated as an LLM outage and gets `NEEDS_REVIEW`. `LLM_PROVIDER=groq` connects Groq. This has only been tested with a stand-in, never with a real call. The log records which provider answered.
 
 To settle in Phase 6:
 
-- The database refuses every delete in the log, so deleting visitor emails after 24 hours needs its own controlled way.
-- Any visitor can review the shared sample emails, and the next visitor then sees them as done.
-- The sample POs have fixed dates, so a visitor's new email will look late once those dates have passed.
+- Nothing runs the cleanup yet. Schedule `pnpm db:cleanup`, for example every hour. Until it runs, older data stays.
+- The cookie is sent only within one site. If the web app and the API are on different domains, the web app must pass API requests through its own domain.
+- There is no rate limit or daily cap yet, so do not turn on Groq in public. On the free tier, one request can also wait several minutes when the limit is reached.

@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { OrderAction } from '@poguard/core';
 import { z } from 'zod';
 import { toJson, type Database } from '../database.ts';
@@ -32,7 +32,7 @@ export const reviewSchema = z.discriminatedUnion('kind', [
 ]);
 export type ReviewInput = z.output<typeof reviewSchema>;
 
-/** Stores what a person decided. The first decision is never changed, and safety actions always stay. */
+/** Stores what a visitor decided, for that visitor only. The first decision is never changed, and safety actions always stay. */
 @Injectable()
 export class Reviews {
   readonly #db: Database;
@@ -41,7 +41,7 @@ export class Reviews {
     this.#db = db;
   }
 
-  async save(messageId: string, review: ReviewInput): Promise<void> {
+  async save(messageId: string, visitorId: string, review: ReviewInput): Promise<void> {
     const { decision, purchaseOrder } = await this.#db.supplierMessage.findUniqueOrThrow({
       where: { id: messageId },
       include: {
@@ -57,15 +57,17 @@ export class Reviews {
       await this.#db.humanReview.create({
         data: {
           messageId,
+          visitorId,
           kind: review.kind,
           reason: review.kind === 'OVERRIDE' ? review.reason : null,
           outcome: toJson(outcome),
         },
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException('This message already has a review');
-      }
+      const code = error instanceof Prisma.PrismaClientKnownRequestError ? error.code : null;
+      if (code === 'P2002') throw new ConflictException('You have already reviewed this message');
+      // The cleanup deleted the message in the meantime.
+      if (code === 'P2003') throw new NotFoundException('There is no such message');
       throw error;
     }
   }

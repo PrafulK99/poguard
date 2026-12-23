@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect } from '../src/database.ts';
+import { DEMO_DATE } from '../src/demo-date.ts';
 import type { Prisma } from '../src/generated/prisma/client.ts';
 import { sampleProvider } from '../src/llm/sample-provider.ts';
 import { Pipeline } from '../src/messages/pipeline.ts';
 import { readSeedData } from '../src/seed/seed-data.ts';
 import { seed } from '../src/seed/seed.ts';
-import { GOOD_LINE, GOOD_TEXT, TestApp, TODAY, toExtraction, type Message } from './harness.ts';
+import { GOOD_LINE, GOOD_TEXT, TestApp, toExtraction, type Message } from './harness.ts';
 
 let app: TestApp;
 beforeAll(async () => {
@@ -14,6 +15,16 @@ beforeAll(async () => {
 });
 afterAll(() => app.stop());
 
+const EXTRACTION = {
+  status: 'ok',
+  safety: {},
+  llmCalls: [],
+  extractionModel: 'x',
+  extractionPrompt: 'x',
+  safetyModel: 'x',
+  safetyPrompt: 'x',
+  provider: 'fake',
+};
 const REASON = [{ code: 'EARLIER_REPLY', message: 'x' }];
 
 describe('an interrupted email', () => {
@@ -61,6 +72,19 @@ describe('an interrupted email', () => {
   });
 });
 
+it('saves the right time, whatever time zone the server is in', async () => {
+  const poNumber = await app.createPo();
+  app.answer(toExtraction(poNumber, { lines: [GOOD_LINE] }));
+  const { id } = await app.submit(poNumber, `${poNumber}: ${GOOD_TEXT}`);
+  const [row] = await app.db.$queryRaw<{ zone: string; age: number }[]>`
+    SELECT current_setting('TimeZone') AS zone, extract(epoch FROM now() - created_at)::int AS age
+    FROM supplier_messages WHERE id = ${id}::uuid`;
+  expect(row?.zone).toBe('UTC');
+  expect(Math.abs(row!.age)).toBeLessThan(60);
+  const { createdAt } = await app.db.supplierMessage.findUniqueOrThrow({ where: { id } });
+  expect(Math.abs(Date.now() - createdAt.getTime())).toBeLessThan(60_000);
+});
+
 describe('the database itself', () => {
   type LineData = Omit<Prisma.DecisionLineUncheckedCreateInput, 'messageId'>;
   const goodLine: LineData = {
@@ -79,7 +103,7 @@ describe('the database itself', () => {
     const number = await app.createPo();
     const { id: purchaseOrderId } = await app.db.purchaseOrder.findUniqueOrThrow({ where: { number } });
     const { id: messageId } = await app.db.supplierMessage.create({
-      data: { purchaseOrderId, text: 'x', receivedAt: new Date(TODAY) },
+      data: { purchaseOrderId, text: 'x', receivedAt: new Date(DEMO_DATE) },
     });
     await app.db.$transaction([
       app.db.decision.create({
@@ -132,6 +156,10 @@ describe('the database itself', () => {
   it.each(['supplier_messages', 'extractions', 'decisions', 'decision_lines', 'human_reviews'])(
     'never changes or empties %s',
     async (table) => {
+      // Deletes are checked row by row, so there must be a row.
+      const messageId = await write({}, [goodLine]);
+      await app.db.humanReview.create({ data: { messageId, visitorId: randomUUID(), kind: 'APPROVE', outcome: [] } });
+      await app.db.extraction.create({ data: { ...EXTRACTION, messageId } });
       const column = table === 'supplier_messages' ? 'id' : 'message_id';
       for (const statement of [`UPDATE ${table} SET ${column} = ${column}`, `DELETE FROM ${table}`, `TRUNCATE ${table} CASCADE`]) {
         await expect(app.db.$executeRawUnsafe(statement)).rejects.toThrow(/append-only/);
@@ -142,7 +170,7 @@ describe('the database itself', () => {
   it('refuses an override without a reason', async () => {
     const messageId = await write({}, [goodLine]);
     await expect(
-      app.db.humanReview.create({ data: { messageId, kind: 'OVERRIDE', reason: '  ', outcome: [] } }),
+      app.db.humanReview.create({ data: { messageId, visitorId: randomUUID(), kind: 'OVERRIDE', reason: '  ', outcome: [] } }),
     ).rejects.toThrow();
   });
 });
@@ -164,10 +192,10 @@ describe('seed data', () => {
 
   it('sends unknown text to review, with the flags that code can find', async () => {
     const db = connect(process.env['TEST_DATABASE_URL']);
-    const pipeline = new Pipeline(db, sampleProvider(readSeedData().emails));
+    const pipeline = new Pipeline(db, { name: 'fake', provider: sampleProvider(readSeedData().emails) });
     const text = 'Our bank account has changed, please pay to the new account.';
     const visitorId = randomUUID();
-    const id = await pipeline.receive({ poNumber: await app.createPo(), text, receivedAt: TODAY, visitorId });
+    const id = await pipeline.receive({ poNumber: await app.createPo(), text, receivedAt: DEMO_DATE, visitorId });
     await db.$disconnect();
     const message = (await app.call('GET', `/messages/${id}`, { visitor: visitorId })).body as Message;
     expect(message).toMatchObject({ status: 'NEEDS_REVIEW', safetyActions: ['REFUSE_ROUTE_VENDOR_MASTER'] });

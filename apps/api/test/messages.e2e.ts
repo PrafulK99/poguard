@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { GOOD_LINE, GOOD_TEXT, LABEL, TAPE, TestApp, TODAY, toExtraction, type Message, type Reading } from './harness.ts';
+import { DEMO_DATE } from '../src/demo-date.ts';
+import { VISITOR_COOKIE } from '../src/visitor.ts';
+import { GOOD_LINE, GOOD_TEXT, LABEL, TAPE, TestApp, toExtraction, type Message, type Reading } from './harness.ts';
 
 let app: TestApp;
 beforeAll(async () => {
@@ -11,15 +13,14 @@ afterAll(() => app.stop());
 const AS_PER_PO: Reading = { claim: { scope: 'all', lines: [], quote: 'Everything as per PO' }, lines: [] };
 const codes = (reasons: { code: string }[]) => reasons.map(({ code }) => code);
 
-/** An email in the shared inbox, as a mail connector would deliver it. */
 async function receive(poNumber: string, text = GOOD_TEXT, reading: Reading = { lines: [GOOD_LINE] }): Promise<Message> {
   app.answer(toExtraction(poNumber, reading));
-  const id = await app.pipeline.receive({ poNumber, text: `${poNumber}: ${text}`, receivedAt: TODAY, visitorId: null });
+  const id = await app.receive(poNumber, `${poNumber}: ${text}`);
   return (await app.call('GET', `/messages/${id}`)).body;
 }
 
 it('answers the health check', async () => {
-  expect(await app.call('GET', '/health')).toEqual({ status: 200, body: { status: 'ok' } });
+  expect(await app.call('GET', '/health')).toMatchObject({ status: 200, body: { status: 'ok' } });
 });
 
 describe('POST /messages', () => {
@@ -29,19 +30,17 @@ describe('POST /messages', () => {
     const poNumber = await app.createPo();
     const good = { poNumber, text: GOOD_TEXT };
     const before = app.provider.requests.length;
-    const refused: [unknown, string | undefined, number][] = [
-      [good, undefined, 400],
-      [good, 'me', 400],
-      [{ ...good, text: '' }, visitor, 400],
-      [{ ...good, text: ' \n ' }, visitor, 400],
-      [{ ...good, text: 'x'.repeat(4_001) }, visitor, 400],
-      [{ ...good, text: 'a\0b' }, visitor, 400],
-      [{ ...good, status: 'ACCEPTED' }, visitor, 400],
-      [{ text: GOOD_TEXT }, visitor, 400],
-      [{ ...good, poNumber: 'PO-1' }, visitor, 404],
+    const refused: [unknown, number][] = [
+      [{ ...good, text: '' }, 400],
+      [{ ...good, text: ' \n ' }, 400],
+      [{ ...good, text: 'x'.repeat(4_001) }, 400],
+      [{ ...good, text: 'a\0b' }, 400],
+      [{ ...good, status: 'ACCEPTED' }, 400],
+      [{ text: GOOD_TEXT }, 400],
+      [{ ...good, poNumber: 'PO-1' }, 404],
     ];
-    for (const [body, header, status] of refused) {
-      expect((await app.call('POST', '/messages', { visitor: header, body })).status).toBe(status);
+    for (const [body, status] of refused) {
+      expect((await app.call('POST', '/messages', { visitor, body })).status).toBe(status);
     }
     expect(app.provider.requests.length).toBe(before);
     expect(await app.db.supplierMessage.count({ where: { purchaseOrder: { number: poNumber } } })).toBe(0);
@@ -60,9 +59,10 @@ describe('POST /messages', () => {
     const message = await app.submit(poNumber, `${poNumber}: ${GOOD_TEXT}`);
     expect(message).toMatchObject({
       text: `${poNumber}: ${GOOD_TEXT}`,
-      receivedAt: TODAY,
+      receivedAt: DEMO_DATE,
       po: { number: poNumber, currency: 'INR', lines: [{ quantity: '300', unitPrice: '40', planning: { stockAsOf: '2026-12-20' } }] },
       log: {
+        llmProvider: 'fake',
         rulesVersion: '1.1.0',
         extraction: { status: 'ok', model: 'openai/gpt-oss-120b', promptVersion: 'extraction-3' },
         safety: { model: 'openai/gpt-oss-20b', promptVersion: 'safety-1', result: { flags: [] } },
@@ -81,6 +81,53 @@ describe('POST /messages', () => {
     await app.db.poLine.updateMany({ where: { purchaseOrder: { number } }, data: { unitPrice: '99' } });
     expect((await app.call('GET', `/messages/${id}`)).body).toMatchObject({ po: { lines: [{ unitPrice: '40' }] } });
   });
+});
+
+describe('the visitor cookie', () => {
+  const read = (headers: Headers) => headers.get('set-cookie');
+  const PATTERN = new RegExp(`^${VISITOR_COOKIE}=([0-9a-f-]{36}); Path=/; HttpOnly; SameSite=Lax$`);
+
+  it('is given once, ends with the browser session, and brings the visitor back to their own tries', async () => {
+    const poNumber = await app.createPo();
+    app.answer(toExtraction(poNumber, { lines: [GOOD_LINE] }));
+    const body = { poNumber, text: `${poNumber}: ${GOOD_TEXT}` };
+    const first = await app.call('POST', '/messages', { body });
+    expect(first.status).toBe(201);
+    expect(first.headers.get('cache-control')).toBe('private, no-store');
+    const visitor = read(first.headers)?.match(PATTERN)?.[1];
+    expect(visitor).toBeDefined();
+
+    const { id } = first.body as Message;
+    const second = await app.call('GET', `/messages/${id}`, { visitor });
+    expect(second.status).toBe(200);
+    expect(read(second.headers)).toBeNull();
+    expect((await app.call('GET', `/messages/${id}`)).status).toBe(404);
+  });
+
+  it('is replaced when it is damaged, and never the same for two visitors', async () => {
+    const cookies = await Promise.all(
+      ['me', '', "' OR 1=1", undefined].map(async (visitor) => read((await app.call('GET', '/messages', { visitor })).headers)),
+    );
+    for (const cookie of cookies) expect(cookie).toMatch(PATTERN);
+    expect(new Set(cookies).size).toBe(cookies.length);
+  });
+
+  it('is sent over HTTPS only when the site uses it', async () => {
+    const secure = await TestApp.start({ secureCookie: true });
+    const { headers } = await secure.call('GET', '/messages');
+    await secure.stop();
+    expect(read(headers)).toMatch(/; Secure$/);
+  });
+});
+
+it('treats every visitor email as received on the demo date, and says so', async () => {
+  const poNumber = await app.createPo();
+  app.answer(toExtraction(poNumber, { lines: [GOOD_LINE] }));
+  expect(DEMO_DATE).toBe('2026-12-23');
+  // "8 Jan" has no year. It must be 2027 whatever day the test runs.
+  const message = await app.submit(poNumber, `${poNumber}: ${GOOD_TEXT}`);
+  expect(message).toMatchObject({ receivedAt: DEMO_DATE, lines: [{ values: { deliveryDate: { value: '2027-01-08' } } }] });
+  expect((await app.call('GET', '/messages')).body).toMatchObject({ demoDate: DEMO_DATE });
 });
 
 describe('a later reply for the same PO', () => {
@@ -162,15 +209,33 @@ describe('GET /messages', () => {
 });
 
 describe('POST /messages/:id/review', () => {
-  const review = (id: string, body: unknown) => app.call('POST', `/messages/${id}/review`, { body });
+  const visitor = randomUUID();
+  const review = (id: string, body: unknown) => app.call('POST', `/messages/${id}/review`, { visitor, body });
+
+  it('is seen only by the visitor who sent it', async () => {
+    const other = randomUUID();
+    const { id } = await receive(await app.createPo());
+    expect((await review(id, { kind: 'APPROVE' })).status).toBe(200);
+
+    expect((await app.call('GET', `/messages/${id}`, { visitor })).body).toMatchObject({ review: { kind: 'APPROVE' } });
+    expect((await app.call('GET', `/messages/${id}`, { visitor: other })).body).toMatchObject({ review: null });
+    expect(await app.ids('done', visitor)).toContain(id);
+    expect(await app.ids('done', other)).not.toContain(id);
+    expect(await app.ids('accepted', visitor)).not.toContain(id);
+    expect(await app.ids('accepted', other)).toContain(id);
+
+    const own = { kind: 'OVERRIDE', reason: 'Too late for us', lines: [{ lineNo: 1, actions: ['ESCALATE_PLANNER'] }] };
+    expect((await app.call('POST', `/messages/${id}/review`, { visitor: other, body: own })).status).toBe(200);
+    expect((await app.call('GET', `/messages/${id}`, { visitor })).body).toMatchObject({ review: { kind: 'APPROVE', reason: null } });
+  });
 
   it('approves the actions shown and moves the order to done', async () => {
     const { id } = await receive(await app.createPo());
     const { status, body } = await review(id, { kind: 'APPROVE' });
     expect(status).toBe(200);
     expect(body).toMatchObject({ review: { kind: 'APPROVE', reason: null, outcome: [{ lineNo: 1, actions: ['ACCEPT'] }] } });
-    expect(await app.ids('done')).toContain(id);
-    expect(await app.ids('accepted')).not.toContain(id);
+    expect(await app.ids('done', visitor)).toContain(id);
+    expect(await app.ids('accepted', visitor)).not.toContain(id);
   });
 
   it('will not approve an order that needs review', async () => {
@@ -178,7 +243,7 @@ describe('POST /messages/:id/review', () => {
     await receive(poNumber);
     const { id } = await receive(poNumber);
     expect((await review(id, { kind: 'APPROVE' })).status).toBe(400);
-    expect(await app.ids('needs_you')).toContain(id);
+    expect(await app.ids('needs_you', visitor)).toContain(id);
   });
 
   it('overrides with a reason, and keeps the first decision', async () => {
@@ -198,8 +263,8 @@ describe('POST /messages/:id/review', () => {
       reasons: before.reasons,
       review: { kind: 'OVERRIDE', reason, outcome: [{ lineNo: 1, actions: ['ACCEPT'] }] },
     });
-    expect(await app.ids('needs_you')).not.toContain(before.id);
-    expect(await app.ids('accepted')).not.toContain(before.id);
+    expect(await app.ids('needs_you', visitor)).not.toContain(before.id);
+    expect(await app.ids('accepted', visitor)).not.toContain(before.id);
   });
 
   it('never removes a safety action', async () => {
@@ -235,7 +300,7 @@ describe('POST /messages/:id/review', () => {
     expect((await review(id, { kind: 'APPROVE' })).status).toBe(200);
   });
 
-  it('takes one review only, even when two are sent together', async () => {
+  it('takes one review from each visitor, even when two are sent together', async () => {
     const { id } = await receive(await app.createPo());
     const results = await Promise.all([review(id, { kind: 'APPROVE' }), review(id, { kind: 'APPROVE' })]);
     expect(results.map(({ status }) => status).sort()).toEqual([200, 409]);

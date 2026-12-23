@@ -9,7 +9,8 @@ datasource db {
 }
 
 // Checks and triggers that Prisma cannot describe are at the end of the first migration:
-// no ACCEPT beside a review reason, and no change or delete in the log.
+// no ACCEPT beside a review reason, and no change to the log. The second one adds the only way to
+// delete: a cleanup of visitor data older than 24 hours.
 
 enum Status {
   ACCEPTED
@@ -98,11 +99,12 @@ model SupplierMessage {
   sampleId        String?       @unique @map("sample_id")
   text            String
   receivedAt      DateTime      @map("received_at") @db.Date
-  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Set by the database, because the 24-hour cleanup goes by it.
+  createdAt       DateTime      @default(dbgenerated("statement_timestamp()")) @map("created_at") @db.Timestamptz(3)
   purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
   extraction      Extraction?
   decision        Decision?
-  review          HumanReview?
+  reviews         HumanReview[]
 
   @@index([purchaseOrderId, seq])
   @@index([visitorId])
@@ -123,6 +125,8 @@ model Extraction {
   extractionPrompt String          @map("extraction_prompt")
   safetyModel      String          @map("safety_model")
   safetyPrompt     String          @map("safety_prompt")
+  /// "fake" for stored replies, "groq" for a live LLM.
+  provider         String
   message          SupplierMessage @relation(fields: [messageId], references: [id], onDelete: Restrict)
 
   @@map("extractions")
@@ -134,12 +138,14 @@ model Decision {
   safetyActions SafetyAction[]  @map("safety_actions")
   /// Why the email as a whole needs review.
   reasons       Json
+  /// What was assumed about the email as a whole.
+  notes         Json            @default("[]")
   unmatched     Json
   rulesVersion  String          @map("rules_version")
   /// The PO and stock values the decision used. The live rows can change later.
   poSnapshot    Json            @map("po_snapshot")
   latencyMs     Int             @map("latency_ms")
-  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdAt     DateTime        @default(dbgenerated("statement_timestamp()")) @map("created_at") @db.Timestamptz(3)
   message       SupplierMessage @relation(fields: [messageId], references: [id], onDelete: Restrict)
   lines         DecisionLine[]
 
@@ -164,14 +170,17 @@ model DecisionLine {
   @@map("decision_lines")
 }
 
+/// One for each visitor, who can see only their own.
 model HumanReview {
-  messageId String          @id @map("message_id") @db.Uuid
+  messageId String          @map("message_id") @db.Uuid
+  visitorId String          @map("visitor_id") @db.Uuid
   kind      ReviewKind
   reason    String?
   /// The final actions for every line.
   outcome   Json
-  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdAt DateTime        @default(dbgenerated("statement_timestamp()")) @map("created_at") @db.Timestamptz(3)
   message   SupplierMessage @relation(fields: [messageId], references: [id], onDelete: Restrict)
 
+  @@id([messageId, visitorId])
   @@map("human_reviews")
 }

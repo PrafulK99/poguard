@@ -36,6 +36,7 @@ export type {
   LineReasonCode,
   OrderDecision,
   OrderInput,
+  OrderNote,
   PurchaseOrder,
   PurchaseOrderLine,
   ReviewReason,

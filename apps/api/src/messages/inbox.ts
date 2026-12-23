@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { toIsoDate, type Database } from '../database.ts';
+import { DEMO_DATE } from '../demo-date.ts';
 import type { Prisma } from '../generated/prisma/client.ts';
 import { DATABASE } from '../tokens.ts';
 
@@ -8,18 +9,19 @@ export type Filter = (typeof FILTERS)[number];
 
 const PAGE_SIZE = 100;
 
-/** "accepted" asks for a saved ACCEPTED decision, so an unfinished message can never be in it. */
-const FILTER_WHERE: Readonly<Record<Filter, Prisma.SupplierMessageWhereInput>> = {
-  needs_you: { review: null, OR: [{ decision: null }, { decision: { status: { not: 'ACCEPTED' } } }] },
-  accepted: { review: null, decision: { status: 'ACCEPTED' } },
-  done: { review: { isNot: null } },
+/** Reviewed means reviewed by this visitor. "accepted" asks for a saved ACCEPTED decision, so an unfinished message can never be in it. */
+const filtersFor = (visitorId: string): Readonly<Record<Filter, Prisma.SupplierMessageWhereInput>> => ({
+  needs_you: { reviews: { none: { visitorId } }, OR: [{ decision: null }, { decision: { status: { not: 'ACCEPTED' } } }] },
+  accepted: { reviews: { none: { visitorId } }, decision: { status: 'ACCEPTED' } },
+  done: { reviews: { some: { visitorId } } },
   // Any order with such a line, even if another line still needs review.
   accepted_by_po_reference: { decision: { lines: { some: { acceptedByPoReference: true } } } },
-};
+});
 
 /** The shared inbox, plus the visitor's own tries. Never another visitor's. */
-const visibleTo = (visitorId: string | null): Prisma.SupplierMessageWhereInput =>
-  visitorId === null ? { visitorId: null } : { OR: [{ visitorId: null }, { visitorId }] };
+const visibleTo = (visitorId: string): Prisma.SupplierMessageWhereInput => ({
+  OR: [{ visitorId: null }, { visitorId }],
+});
 
 @Injectable()
 export class Inbox {
@@ -29,9 +31,10 @@ export class Inbox {
     this.#db = db;
   }
 
-  async list(visitorId: string | null, filter: Filter | undefined) {
+  async list(visitorId: string, filter: Filter | undefined) {
     const visible = visibleTo(visitorId);
-    const matching = (name: Filter) => ({ AND: [visible, FILTER_WHERE[name]] });
+    const filters = filtersFor(visitorId);
+    const matching = (name: Filter) => ({ AND: [visible, filters[name]] });
     // One snapshot, so the counts always agree with the list.
     const [rows, ...counts] = await this.#db.$transaction(
       [
@@ -42,7 +45,7 @@ export class Inbox {
           include: {
             purchaseOrder: { include: { supplier: true } },
             decision: { include: { lines: { orderBy: { lineNo: 'asc' } } } },
-            review: true,
+            reviews: { where: { visitorId } },
           },
         }),
         ...FILTERS.map((name) => this.#db.supplierMessage.count({ where: matching(name) })),
@@ -50,6 +53,7 @@ export class Inbox {
       { isolationLevel: 'RepeatableRead' },
     );
     return {
+      demoDate: DEMO_DATE,
       counts: Object.fromEntries(FILTERS.map((name, index) => [name, counts[index]])),
       messages: rows.map((row) => ({
         id: row.id,
@@ -58,7 +62,7 @@ export class Inbox {
         receivedAt: toIsoDate(row.receivedAt),
         isOwnTry: row.visitorId !== null,
         ...statusOf(row.decision),
-        reviewed: row.review !== null,
+        reviewed: row.reviews.length > 0,
         safetyActions: row.decision?.safetyActions ?? [],
         lineActions: row.decision?.lines.map(({ lineNo, status, actions }) => ({ lineNo, status, actions })) ?? [],
         hasLineAcceptedByPoReference: row.decision?.lines.some((line) => line.acceptedByPoReference) ?? false,
@@ -67,14 +71,14 @@ export class Inbox {
   }
 
   /** Null when it does not exist or belongs to another visitor. The two must look the same. */
-  async find(id: string, visitorId: string | null) {
+  async find(id: string, visitorId: string) {
     const row = await this.#db.supplierMessage.findFirst({
       where: { AND: [{ id }, visibleTo(visitorId)] },
       include: {
         purchaseOrder: { include: { supplier: true } },
         extraction: true,
         decision: { include: { lines: { orderBy: { lineNo: 'asc' } } } },
-        review: true,
+        reviews: { where: { visitorId } },
       },
     });
     if (row === null) return null;
@@ -84,7 +88,8 @@ export class Inbox {
             where: { purchaseOrderId: row.purchaseOrderId, visitorId: null, seq: { gt: row.seq } },
           })
         : 0;
-    const { decision, extraction, review } = row;
+    const { decision, extraction } = row;
+    const review = row.reviews[0] ?? null;
     return {
       id: row.id,
       poNumber: row.purchaseOrder.number,
@@ -96,6 +101,7 @@ export class Inbox {
       hasLaterReply: laterReplies > 0,
       safetyActions: decision?.safetyActions ?? [],
       reasons: decision?.reasons ?? [],
+      notes: decision?.notes ?? [],
       lines:
         decision?.lines.map(({ messageId: _messageId, detail, ...line }) => ({ ...line, ...(detail as object) })) ?? [],
       unmatched: decision?.unmatched ?? [],
@@ -111,6 +117,7 @@ export class Inbox {
           decidedAt: decision.createdAt,
           latencyMs: decision.latencyMs,
           rulesVersion: decision.rulesVersion,
+          llmProvider: extraction.provider,
           extraction: {
             status: extraction.status,
             problem: extraction.problem,

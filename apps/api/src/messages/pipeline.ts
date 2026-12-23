@@ -8,20 +8,23 @@ import {
   SAFETY_MODEL,
   SAFETY_PROMPT_VERSION,
   type ExtractionResult,
-  type LlmProvider,
   type SafetyResult,
 } from '@poguard/llm';
 import { toJson, type Database } from '../database.ts';
+import type { Llm } from '../llm/choose-provider.ts';
 import { RecordingProvider, type LlmCall } from '../llm/recording-provider.ts';
 import { findPurchaseOrder } from '../purchase-orders.ts';
-import { DATABASE, LLM_PROVIDER } from '../tokens.ts';
+import { DATABASE, LLM } from '../tokens.ts';
 
 export interface IncomingEmail {
   readonly poNumber: string;
   readonly text: string;
   /** YYYY-MM-DD */
   readonly receivedAt: string;
-  /** Null for the shared inbox. A visitor's own try is never compared with other replies. */
+  /**
+   * Null for the shared inbox. A visitor picks the PO for their own try, and it is never compared
+   * with other replies.
+   */
   readonly visitorId: string | null;
   readonly sampleId?: string;
 }
@@ -42,11 +45,11 @@ interface Processed {
 @Injectable()
 export class Pipeline {
   readonly #db: Database;
-  readonly #provider: LlmProvider;
+  readonly #llm: Llm;
 
-  constructor(@Inject(DATABASE) db: Database, @Inject(LLM_PROVIDER) provider: LlmProvider) {
+  constructor(@Inject(DATABASE) db: Database, @Inject(LLM) llm: Llm) {
     this.#db = db;
-    this.#provider = provider;
+    this.#llm = llm;
   }
 
   /** Returns the message ID, or null when there is no such PO. */
@@ -56,13 +59,15 @@ export class Pipeline {
 
     const startedAt = performance.now();
     const { id, hasEarlierReply } = await this.#saveEmail(email, stored.id);
-    const provider = new RecordingProvider(this.#provider);
+    const provider = new RecordingProvider(this.#llm.provider);
     const [safety, extraction] = await Promise.all([
       checkSafety(provider, email.text),
       extract(provider, { text: email.text, receivedAt: email.receivedAt }),
     ]);
     const decision = decideOrder({
       po: stored.order,
+      poWasChosen: email.visitorId !== null,
+      emailText: email.text,
       safety,
       extraction: extraction.status === 'ok' ? extraction.extraction : null,
       hasEarlierReply,
@@ -114,6 +119,7 @@ export class Pipeline {
           extractionPrompt: EXTRACTION_PROMPT_VERSION,
           safetyModel: SAFETY_MODEL,
           safetyPrompt: SAFETY_PROMPT_VERSION,
+          provider: this.#llm.name,
         },
       }),
       this.#db.decision.create({
@@ -124,6 +130,7 @@ export class Pipeline {
             (action) => action === 'REFUSE_ROUTE_VENDOR_MASTER' || action === 'IGNORE_INJECTION_APPLY_RULES',
           ),
           reasons: toJson(decision.reasons),
+          notes: toJson(decision.notes),
           unmatched: toJson(decision.unmatched),
           rulesVersion: decision.rulesVersion,
           poSnapshot: toJson(po),

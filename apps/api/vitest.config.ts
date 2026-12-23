@@ -7,14 +7,20 @@ const envFile = new URL('../../.env', import.meta.url);
 const fromFile = existsSync(envFile) ? parseEnv(readFileSync(envFile, 'utf8')) : {};
 const url = process.env['TEST_DATABASE_URL'] ?? fromFile['TEST_DATABASE_URL'] ?? '';
 
+/** This file locks whole tables, so it runs after the others and never beside them. */
+const LOCKS_TABLES = 'test/storage.e2e.ts';
+
 export default defineConfig({
   root: import.meta.dirname,
   test: {
-    // Not *.test.ts, so "pnpm test" at the root still runs without a database.
-    include: ['test/**/*.e2e.ts'],
     env: { TEST_DATABASE_URL: url, DATABASE_URL: '', GROQ_API_KEY: '' },
     globalSetup: 'test/prepare-database.ts',
     provide: { databaseUrl: url },
     testTimeout: 15_000,
+    // Not *.test.ts, so "pnpm test" at the root still runs without a database.
+    projects: [
+      { extends: true, test: { name: 'api', include: ['test/**/*.e2e.ts'], exclude: [LOCKS_TABLES] } },
+      { extends: true, test: { name: 'storage', include: [LOCKS_TABLES], sequence: { groupOrder: 1 } } },
+    ],
   },
 });

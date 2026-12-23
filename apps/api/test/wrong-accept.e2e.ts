@@ -175,10 +175,35 @@ describe('a rejected "as per PO" claim', () => {
 });
 
 describe('the PO', () => {
-  it('is not named', async () => {
-    const result = await run({ reading: { po: null, lines: [GOOD_LINE] } });
-    await expectNoAccept(result);
-    expect(emailCodes(result.message)).toEqual(['PO_NUMBER_MISSING']);
+  it('is not named, so the chosen one is used, with a note', async () => {
+    const number = await app.createPo();
+    app.answer(toExtraction(number, { po: null, lines: [GOOD_LINE] }));
+    const message = await app.submit(number, GOOD_TEXT);
+    expect(message).toMatchObject({ status: 'ACCEPTED', poNumber: number, reasons: [] });
+    expect(message.notes.map(({ code }) => code)).toEqual(['PO_ASSUMED']);
+  });
+
+  it.each(['PO-1234567: ', 'Purchase order 1234567: ', 'Re: your order no. 1234567. ', '#1234567 '])(
+    'is not reported by the LLM, but the email says "%s"',
+    async (prefix) => {
+      const number = await app.createPo();
+      const visitor = randomUUID();
+      app.answer(toExtraction(number, { po: null, lines: [GOOD_LINE] }));
+      const message = await app.submit(number, prefix + GOOD_TEXT, visitor);
+      await expectNoAccept({ message, visitor });
+      expect(emailCodes(message)).toEqual(['PO_NUMBER_UNCLEAR']);
+      expect(message.notes).toEqual([]);
+    },
+  );
+
+  it('is not named in an email that no visitor filed', async () => {
+    const number = await app.createPo();
+    const visitor = randomUUID();
+    app.answer(toExtraction(number, { po: null, lines: [GOOD_LINE] }));
+    const id = await app.receive(number, GOOD_TEXT);
+    const message: Message = (await app.call('GET', `/messages/${id}`, { visitor })).body;
+    await expectNoAccept({ message, visitor });
+    expect(emailCodes(message)).toEqual(['PO_NUMBER_MISSING']);
   });
 
   it('is one of two in the email', async () => {

@@ -1,43 +1,55 @@
-import { Inject, Module, type DynamicModule, type OnApplicationShutdown } from '@nestjs/common';
-import type { LlmProvider } from '@poguard/llm';
+import {
+  Inject,
+  Module,
+  type DynamicModule,
+  type MiddlewareConsumer,
+  type NestModule,
+  type OnApplicationShutdown,
+} from '@nestjs/common';
 import type { Database } from './database.ts';
 import { HealthController } from './health.controller.ts';
+import type { Llm } from './llm/choose-provider.ts';
 import { Inbox } from './messages/inbox.ts';
 import { MessagesController } from './messages/messages.controller.ts';
 import { Pipeline } from './messages/pipeline.ts';
 import { Reviews } from './messages/reviews.ts';
-import { DATABASE, LLM_PROVIDER, TODAY, type Today } from './tokens.ts';
-
-/** Indian suppliers, so the day changes at midnight in India. "en-CA" writes YYYY-MM-DD. */
-const indianDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' });
+import { DATABASE, LLM, SECURE_COOKIE } from './tokens.ts';
+import { identifyVisitor } from './visitor.ts';
 
 export interface AppOptions {
   readonly db: Database;
-  readonly provider: LlmProvider;
-  readonly today?: Today;
+  readonly llm: Llm;
+  /** True wherever the site is served over HTTPS. */
+  readonly secureCookie: boolean;
 }
 
 @Module({})
-export class AppModule implements OnApplicationShutdown {
+export class AppModule implements NestModule, OnApplicationShutdown {
   readonly #db: Database;
+  readonly #secureCookie: boolean;
 
-  constructor(@Inject(DATABASE) db: Database) {
+  constructor(@Inject(DATABASE) db: Database, @Inject(SECURE_COOKIE) secureCookie: boolean) {
     this.#db = db;
+    this.#secureCookie = secureCookie;
   }
 
-  static with({ db, provider, today = () => indianDate.format(new Date()) }: AppOptions): DynamicModule {
+  static with({ db, llm, secureCookie }: AppOptions): DynamicModule {
     return {
       module: AppModule,
       controllers: [HealthController, MessagesController],
       providers: [
         { provide: DATABASE, useValue: db },
-        { provide: LLM_PROVIDER, useValue: provider },
-        { provide: TODAY, useValue: today },
+        { provide: LLM, useValue: llm },
+        { provide: SECURE_COOKIE, useValue: secureCookie },
         Pipeline,
         Inbox,
         Reviews,
       ],
     };
+  }
+
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(identifyVisitor(this.#secureCookie)).forRoutes(MessagesController);
   }
 
   async onApplicationShutdown() {

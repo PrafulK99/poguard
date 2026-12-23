@@ -28,8 +28,8 @@ export async function seed(db: Database): Promise<{ purchaseOrders: number; emai
     });
   }
 
-  // The same pipeline as a live email, one at a time, because the order of replies matters.
-  const pipeline = new Pipeline(db, sampleProvider(emails));
+  // Always the stored replies, whatever LLM the API uses. The same pipeline as a live email, one at a time, because the order of replies matters.
+  const pipeline = new Pipeline(db, { name: 'fake', provider: sampleProvider(emails) });
   let added = 0;
   for (const { id, poNumber, text, receivedAt } of emails) {
     if ((await db.supplierMessage.count({ where: { sampleId: id } })) > 0) continue;
