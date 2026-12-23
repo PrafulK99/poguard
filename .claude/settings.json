@@ -1,5 +1,9 @@
 {
   "permissions": {
-    "deny": ["Read(./evals/set-b/heldout.jsonl)"]
+    "deny": [
+      "Read(./evals/set-b/heldout.jsonl)",
+      "Read(./evals/results/private/**)",
+      "Read(./evals/.cache/heldout/**)"
+    ]
   }
 }
