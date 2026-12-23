@@ -29,6 +29,8 @@ export const confirmationLineSchema = z.strictObject({
   quantity: positiveDecimal,
   unit: code,
   unitPrice: decimalString,
+  /** True when the confirmed currency is not the PO currency (docs/DECISIONS.md D6). */
+  currencyDiffers: z.boolean().default(false),
   delivery: z.enum(['early', 'on_time', 'late']),
 });
 

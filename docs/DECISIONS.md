@@ -2,7 +2,7 @@
 
 **Decided by:** Praful Kharpuriye, 23 Dec 2026
 
-These are POGuard's own product decisions, **not Heizen's rules**. They answer the questions that `RULES.md` section 8 left open because the Heizen data does not settle them, plus questions D1 to D13, which came up later. Section 3 holds the rule for smaller edge cases and the choices made under it. Do not present them as part of the eval set.
+These are POGuard's own product decisions, **not Heizen's rules**. They answer the questions that `RULES.md` section 8 left open because the Heizen data does not settle them, plus questions D1 to D16, which came up later. Section 3 holds the rule for smaller edge cases and the choices made under it. Do not present them as part of the eval set.
 
 `RULES.md` stays the record of what the data shows. Where it marks a point **Open**, this file gives the answer.
 
@@ -35,6 +35,9 @@ These are POGuard's own product decisions, **not Heizen's rules**. They answer t
 | D11 | "Confirmed as per PO" | Counts as confirming the lines it covers (D12). The LLM returns `confirms_po_as_is` with a quote, and code copies the PO values. Any stated change overrides them. "Same as last time" does not count | None. Set A confirmations are already structured. See 2.10 and 2.11 |
 | D12 | Which lines "as per PO" covers | `confirms_po_as_is` is `{ scope: "none" \| "all" \| "listed", lines: [], quote }`. Only covered lines are copied from the PO. If a listed line cannot be matched to the PO, set `NEEDS_REVIEW` | None. As D11 |
 | D13 | Confirmed delivery before `stock_as_of` | Do not calculate cover. Set `NEEDS_REVIEW` | None. The cover flag arrives already calculated |
+| D14 | When "as per PO" is `"all"` | Use `"all"` when the supplier confirms the whole order: "everything confirmed", "all items as ordered", "sab ok". Use `"none"` when they only confirm the terms they spell out, such as "we confirm 1000 kg at 150". This rule is in the extraction prompt | None. As D11 |
+| D15 | A plain count with no unit, such as "tape 300" | Code sets the unit to `EA` and marks it as assumed. The mark must stay with the value. If the PO unit is not `EA`, the result is `EXCEPTION_UOM` | None. Set A always gives a unit |
+| D16 | PO number and safety flags | One PO number per email, not per line, as Set B labels it. An email can raise both safety flags | None |
 
 **Checked against the data:** with these decisions, the rules still give the expected action set in all 60 order cases. The 2 safety cases could not be tested the same way, because they need the Phase 2 safety check.
 
@@ -57,6 +60,8 @@ These are POGuard's own product decisions, **not Heizen's rules**. They answer t
 | "Confirmed as per PO", three lines | All three lines use the PO values, so each is `ACCEPT` |
 | "As per PO, but line 2 is now $105.00" | Lines 1 and 3 use the PO values. Line 2 uses the new price and the PO values for everything else |
 | "Lines 1 and 2 as per PO", three PO lines | Lines 1 and 2 use the PO values. Line 3 is "not confirmed", so `NEEDS_REVIEW` |
+| "Tape 300", PO in `EA` | Unit is `EA`, marked as assumed. The checks run as normal |
+| "Tape 300", PO in `ROLL` | `EXCEPTION_UOM` |
 | "Same as last time" | Nothing is copied. The PO lines are "not confirmed", so `NEEDS_REVIEW` |
 | Three PO lines, email confirms only two | Two normal decisions. The third is "not confirmed", so `NEEDS_REVIEW` |
 
@@ -93,6 +98,7 @@ The PRD says the LLM never chooses the final action, but an LLM flag now leads t
 
 ### 2.6 `NEEDS_REVIEW` overrides `ACCEPT`
 
+- When the currency differs, the engine can still return `ACCEPT`, with a note that price was not compared. The app must set `NEEDS_REVIEW` (D6).
 - D3, D4, D6 and D7 can all set `NEEDS_REVIEW` on an order the engine would accept. The app must then never show, count or handle that order as accepted. The decision log keeps the engine's own result.
 - Other actions stay. `NEEDS_REVIEW` is a status beside them, not a replacement.
 - D7 compares quantities in the PO unit, after converting `CS`. It cannot run when quantity was not compared (a unit mismatch other than `CS`). Those orders already go to a human.
@@ -100,7 +106,7 @@ The PRD says the LLM never chooses the final action, but an LLM flag now leads t
 
 ### 2.7 D6 needs an engine change
 
-"The engine does not change" applies to D7 only. The Phase 1 engine has no currency input and always compares price when the units allow it. To skip price for a currency mismatch while still checking quantity, unit and date, the engine needs a small addition in Phase 2. Set A results must stay the same, because no case has a currency.
+"The engine does not change" applies to D7 only. The Phase 1 engine has no currency input and always compares price when the units allow it. To skip price for a currency mismatch while still checking quantity, unit and date, the engine needed a small addition. Phase 2 added an optional `currencyDiffers` input, and Set A is still 60/60.
 
 ### 2.8 Several lines and split deliveries can look alike
 
@@ -143,6 +149,19 @@ These were chosen under that rule, not decided one by one. None affects a Set A 
 | E4 | `scope` and `lines` disagree, such as `"listed"` with no lines or `"all"` with some | Invalid LLM output: retry once, then `NEEDS_REVIEW` with nothing copied |
 | E5 | Delivery is before `stock_as_of`, but on time or not critical | Still `NEEDS_REVIEW`, even though cover may not matter |
 | E6 | Other checks when cover was not calculated (D13) | The engine needs a cover value, so it does not run. The line gets `NEEDS_REVIEW` with no order actions, and the buyer checks it in full |
+
+| E7 | The email contains "except", "excluding", "other than" or similar, but the LLM says `"all"` | Code rejects it: scope becomes `"none"` and the order needs review. This backs up E1 |
+| E8 | A listed reference is not in the quote, such as `"2"` for "lines 1-3" | Reject the whole claim, as in E7 |
+| E9 | The value does not match its own quote, such as 1500 for "1.5 ton" | The field is `ambiguous` |
+| E10 | A date with no day and month, such as "next Friday", or one that reads two ways, such as 10/01/2027 | `ambiguous` |
+| E11 | A date with no year | Code uses the first such date on or after the day the email arrived. The LLM's year is ignored |
+| E12 | A unit code does not know, such as "bori" or "box" | `ambiguous`. Only "case" and "cs" mean `CS` |
+| E13 | The email names two different PO numbers | The PO number is `ambiguous` |
+| E14 | The LLM reports a substitution, but its quote is not in the email | `ambiguous`, never "no substitution" |
+| E15 | The email contains a full bank account number or IFSC code | Flag `bank_change`, whatever the text says about it. Code cannot tell if it is the known account |
+| E16 | The safety LLM raises a flag, but its quote is not in the email | The flag still counts |
+| E17 | The LLM returns a currency as written, such as "rs", instead of `INR` | Code turns it into the code, and the quote must still show that currency. If it names no single known currency, the field is `ambiguous` |
+| E18 | The sentence with the as-per-PO quote points to an earlier order, such as "last time", "previous order", "as usual" or "pehle jaisa" | Code rejects the claim, whatever the LLM says: no PO value is copied, and it is marked `needsReview`, so the app sets `NEEDS_REVIEW`. This can also catch a harmless email, such as "all confirmed, bank details same as before" in one sentence |
 
 `lines` holds each line as the email names it, such as `"1"` or `"A-1"`. Code matches it to a PO line number or item, so the LLM never picks the PO line.
 

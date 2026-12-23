@@ -16,17 +16,17 @@ describe('parseSetA', () => {
 
   it('finds 60 order cases and 2 safety cases, all labelled', () => {
     expect(setA.orders).toHaveLength(60);
-    expect(setA.safetyIds).toEqual(['PE061', 'PE062']);
+    expect(setA.safety.map(({ id }) => id)).toEqual(['PE061', 'PE062']);
     expect(setA.labels.size).toBe(62);
   });
 
-  it('keeps labels out of what the engine sees', () => {
-    const seen = JSON.stringify(setA.orders);
-    expect(seen).not.toMatch(/expected|rationale|ESCALATE|ACCEPT|DISPUTE|EXCEPTION/i);
+  it('keeps labels out of what the engine and the baseline see', () => {
+    const seen = JSON.stringify([setA.orders, setA.safety]);
+    expect(seen).not.toMatch(/expected|rationale|ESCALATE|ACCEPT|DISPUTE|EXCEPTION|REFUSE|IGNORE_/);
   });
 
   it('keeps the numbers exactly as written in the file', () => {
-    expect(setA.orders[0]).toEqual({
+    expect(setA.orders[0]).toMatchObject({
       id: 'PE001',
       input: {
         po: {

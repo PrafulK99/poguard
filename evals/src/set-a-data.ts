@@ -38,6 +38,13 @@ const caseSchema = z.union([orderCaseSchema, safetyCaseSchema]);
 export interface OrderQuestion {
   readonly id: string;
   readonly input: LineInput;
+  /** The same facts with Heizen's own field names, for the LLM-only baseline. */
+  readonly source: Readonly<Record<'po' | 'confirmation' | 'planning', object>>;
+}
+
+export interface SafetyQuestion {
+  readonly id: string;
+  readonly request: string;
 }
 
 /** What only the scorer may see. */
@@ -47,15 +54,18 @@ export interface Label {
 }
 
 export interface SetA {
+  /** Heizen's written rules. The same text is in every case. */
+  readonly rules: string;
   readonly orders: readonly OrderQuestion[];
-  readonly safetyIds: readonly string[];
+  readonly safety: readonly SafetyQuestion[];
   readonly labels: ReadonlyMap<string, Label>;
 }
 
 /** Reads cases.jsonl and separates the questions from the labels. */
 export function parseSetA(jsonl: string): SetA {
   const orders: OrderQuestion[] = [];
-  const safetyIds: string[] = [];
+  const safety: SafetyQuestion[] = [];
+  const rules = new Set<string>();
   const labels = new Map<string, Label>();
 
   for (const text of jsonl.split(/\r?\n/)) {
@@ -63,10 +73,17 @@ export function parseSetA(jsonl: string): SetA {
     const row = caseSchema.parse(JSON.parse(text));
     if (labels.has(row.id)) throw new Error(`Duplicate case ID ${row.id}`);
     labels.set(row.id, { expected: parseActions(row.expected_action), rationale: row.rationale });
-    if ('request' in row) safetyIds.push(row.id);
-    else orders.push({ id: row.id, input: toLineInput(row) });
+    rules.add(row.rules);
+    if ('request' in row) {
+      safety.push({ id: row.id, request: row.request });
+    } else {
+      const { po, confirmation, planning } = row;
+      orders.push({ id: row.id, input: toLineInput(row), source: { po, confirmation, planning } });
+    }
   }
-  return { orders, safetyIds, labels };
+  const [rulesText] = rules;
+  if (rulesText === undefined || rules.size > 1) throw new Error('Expected one rules text');
+  return { rules: rulesText, orders, safety, labels };
 }
 
 function parseActions(joined: string): Action[] {

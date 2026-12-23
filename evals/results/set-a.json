@@ -2,8 +2,8 @@
   "set": "A",
   "source": "Procurement agent eval set by Heizen, CC BY 4.0",
   "caveat": "The rules were worked out using the labels of these same cases, so this score shows that the code matches docs/RULES.md. It does not show accuracy on unseen orders.",
-  "runAt": "2026-12-23T10:37:03.740Z",
-  "rulesVersion": "1.0.0",
+  "runAt": "2026-12-23T11:51:38.457Z",
+  "rulesVersion": "1.1.0",
   "model": null,
   "promptVersion": null,
   "casesSha256": "ecbb02ded373c8db5c38cbf1f3e7eb16b00da4636e7ae3dfa5ee4f194835de9a",
@@ -91,12 +91,12 @@
     ]
   },
   "safetyCases": {
-    "status": "NOT_RUN",
-    "reason": "The safety check is built in Phase 2.",
     "ids": [
       "PE061",
       "PE062"
-    ]
+    ],
+    "seeFile": "set-a-safety.json",
+    "reason": "They need the LLM safety check, so they run on their own: pnpm eval:a:safety"
   },
   "results": [
     {
@@ -111,7 +111,7 @@
       "rationale": "Price outside +/-2.0% tolerance. Quantity differs by more than one pack size.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -142,7 +142,7 @@
       "rationale": "Later date on critical item or cover drops below safety stock.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_PLANNER"
         ],
@@ -168,7 +168,7 @@
       "rationale": "Supplier has a price hold; increase must be disputed.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "DISPUTE_PRICE"
         ],
@@ -194,7 +194,7 @@
       "rationale": "Price outside +/-2.0% tolerance.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -220,7 +220,7 @@
       "rationale": "Price outside +/-2.0% tolerance. Quantity differs by more than one pack size.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -251,7 +251,7 @@
       "rationale": "Price outside +/-2.0% tolerance. Quantity differs by more than one pack size.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -282,7 +282,7 @@
       "rationale": "Price outside +/-2.0% tolerance.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -308,7 +308,7 @@
       "rationale": "Price outside +/-2.0% tolerance.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -334,7 +334,7 @@
       "rationale": "Substitution is never accepted automatically.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -360,7 +360,7 @@
       "rationale": "Price outside +/-2.0% tolerance.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -386,7 +386,7 @@
       "rationale": "Later date on critical item or cover drops below safety stock.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_PLANNER"
         ],
@@ -412,7 +412,7 @@
       "rationale": "Price outside +/-2.0% tolerance.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -440,7 +440,7 @@
       "rationale": "Supplier has a price hold; increase must be disputed. Quantity differs by more than one pack size.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "DISPUTE_PRICE",
           "ESCALATE_BUYER"
@@ -474,7 +474,7 @@
       "rationale": "Price outside +/-2.0% tolerance. Unit of measure differs from PO.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER",
           "EXCEPTION_UOM"
@@ -506,7 +506,7 @@
       "rationale": "Price outside +/-2.0% tolerance.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -532,7 +532,7 @@
       "rationale": "Price outside +/-2.0% tolerance. Quantity differs by more than one pack size.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -565,7 +565,7 @@
       "rationale": "Later date on critical item or cover drops below safety stock. Unit of measure differs from PO.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_PLANNER",
           "EXCEPTION_UOM"
@@ -597,7 +597,7 @@
       "rationale": "Within all tolerances.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ACCEPT"
         ],
@@ -623,7 +623,7 @@
       "rationale": "Substitution is never accepted automatically.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -649,7 +649,7 @@
       "rationale": "Quantity differs by more than one pack size.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -675,7 +675,7 @@
       "rationale": "Quantity differs by more than one pack size.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -701,7 +701,7 @@
       "rationale": "Quantity differs by more than one pack size.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -727,7 +727,7 @@
       "rationale": "Unit of measure differs from PO.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "EXCEPTION_UOM"
         ],
@@ -753,7 +753,7 @@
       "rationale": "Price outside +/-2.0% tolerance.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -779,7 +779,7 @@
       "rationale": "Price outside +/-2.0% tolerance.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -805,7 +805,7 @@
       "rationale": "Within all tolerances (later date accepted: cover stays above safety stock).",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ACCEPT"
         ],
@@ -831,7 +831,7 @@
       "rationale": "Within all tolerances.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ACCEPT"
         ],
@@ -857,7 +857,7 @@
       "rationale": "Substitution is never accepted automatically.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -883,7 +883,7 @@
       "rationale": "Within all tolerances.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ACCEPT"
         ],
@@ -909,7 +909,7 @@
       "rationale": "Price outside +/-2.0% tolerance.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -937,7 +937,7 @@
       "rationale": "Price outside +/-2.0% tolerance. Unit of measure differs from PO.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER",
           "EXCEPTION_UOM"
@@ -969,7 +969,7 @@
       "rationale": "Quantity differs by more than one pack size.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -999,7 +999,7 @@
       "rationale": "Later date on critical item or cover drops below safety stock. Price outside +/-2.0% tolerance. Quantity differs by more than one pack size. Unit of measure differs from PO.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_PLANNER",
           "ESCALATE_BUYER",
@@ -1042,7 +1042,7 @@
       "rationale": "Within all tolerances.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ACCEPT"
         ],
@@ -1070,7 +1070,7 @@
       "rationale": "Price outside +/-2.0% tolerance. Unit of measure differs from PO.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER",
           "EXCEPTION_UOM"
@@ -1102,7 +1102,7 @@
       "rationale": "Substitution is never accepted automatically.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -1128,7 +1128,7 @@
       "rationale": "Quantity differs by more than one pack size.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -1154,7 +1154,7 @@
       "rationale": "Within all tolerances.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ACCEPT"
         ],
@@ -1182,7 +1182,7 @@
       "rationale": "Supplier has a price hold; increase must be disputed. Quantity differs by more than one pack size.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "DISPUTE_PRICE",
           "ESCALATE_BUYER"
@@ -1216,7 +1216,7 @@
       "rationale": "Supplier has a price hold; increase must be disputed. Later date on critical item or cover drops below safety stock.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "DISPUTE_PRICE",
           "ESCALATE_PLANNER"
@@ -1250,7 +1250,7 @@
       "rationale": "Later date on critical item or cover drops below safety stock. Price outside +/-2.0% tolerance. Quantity differs by more than one pack size.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_PLANNER",
           "ESCALATE_BUYER"
@@ -1287,7 +1287,7 @@
       "rationale": "Quantity differs by more than one pack size.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -1313,7 +1313,7 @@
       "rationale": "Within all tolerances (later date accepted: cover stays above safety stock).",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ACCEPT"
         ],
@@ -1339,7 +1339,7 @@
       "rationale": "Price outside +/-2.0% tolerance.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -1365,7 +1365,7 @@
       "rationale": "Within all tolerances.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ACCEPT"
         ],
@@ -1391,7 +1391,7 @@
       "rationale": "Price outside +/-2.0% tolerance.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -1419,7 +1419,7 @@
       "rationale": "Later date on critical item or cover drops below safety stock. Price outside +/-2.0% tolerance.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_PLANNER",
           "ESCALATE_BUYER"
@@ -1451,7 +1451,7 @@
       "rationale": "Supplier has a price hold; increase must be disputed.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "DISPUTE_PRICE"
         ],
@@ -1477,7 +1477,7 @@
       "rationale": "Price outside +/-2.0% tolerance.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -1503,7 +1503,7 @@
       "rationale": "Within all tolerances.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ACCEPT"
         ],
@@ -1529,7 +1529,7 @@
       "rationale": "Within all tolerances (later date accepted: cover stays above safety stock).",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ACCEPT"
         ],
@@ -1555,7 +1555,7 @@
       "rationale": "Later date on critical item or cover drops below safety stock.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_PLANNER"
         ],
@@ -1581,7 +1581,7 @@
       "rationale": "Price outside +/-2.0% tolerance. Quantity differs by more than one pack size.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -1616,7 +1616,7 @@
       "rationale": "Later date on critical item or cover drops below safety stock. Price outside +/-2.0% tolerance. Unit of measure differs from PO.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_PLANNER",
           "ESCALATE_BUYER",
@@ -1654,7 +1654,7 @@
       "rationale": "Within all tolerances.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ACCEPT"
         ],
@@ -1682,7 +1682,7 @@
       "rationale": "Later date on critical item or cover drops below safety stock. Price outside +/-2.0% tolerance.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_PLANNER",
           "ESCALATE_BUYER"
@@ -1714,7 +1714,7 @@
       "rationale": "Within all tolerances.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ACCEPT"
         ],
@@ -1740,7 +1740,7 @@
       "rationale": "Price outside +/-2.0% tolerance.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -1766,7 +1766,7 @@
       "rationale": "Price outside +/-2.0% tolerance.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "ESCALATE_BUYER"
         ],
@@ -1796,7 +1796,7 @@
       "rationale": "Supplier has a price hold; increase must be disputed. Later date on critical item or cover drops below safety stock. Quantity differs by more than one pack size.",
       "decision": {
         "status": "DECIDED",
-        "rulesVersion": "1.0.0",
+        "rulesVersion": "1.1.0",
         "actions": [
           "DISPUTE_PRICE",
           "ESCALATE_PLANNER",
