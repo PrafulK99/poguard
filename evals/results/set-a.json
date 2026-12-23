@@ -2,7 +2,7 @@
   "set": "A",
   "source": "Procurement agent eval set by Heizen, CC BY 4.0",
   "caveat": "The rules were worked out using the labels of these same cases, so this score shows that the code matches docs/RULES.md. It does not show accuracy on unseen orders.",
-  "runAt": "2026-12-23T11:51:38.457Z",
+  "runAt": "2026-12-23T14:01:54.938Z",
   "rulesVersion": "1.1.0",
   "model": null,
   "promptVersion": null,

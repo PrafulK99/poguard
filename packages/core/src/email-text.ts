@@ -18,23 +18,37 @@ export function quoteAppears(email: string, quote: string): boolean {
   return wanted !== '' && normaliseText(email).includes(wanted);
 }
 
+export interface QuotePlace {
+  /** The whole sentence. Line breaks do not end it, and neither does the dot in "Rs. 150". */
+  readonly sentence: string;
+  /** The same, but it also ends at a line break or any dot. Use it for words that make a claim safe. */
+  readonly line: string;
+}
+
+const SENTENCE_END = /(?<!\b(?:rs|nos?|approx|qty|dt|p\.o)\.)(?<=[.!?])\s+/g;
+const LINE_END = /(?<=[.!?])\s+|\n/g;
+
 /**
- * Every sentence the quote touches, normalised, wherever the quote is in the email.
+ * The text around the quote, normalised, for every place it is in the email.
  * A quote can be a few words, so the words that change its meaning may be just outside it.
  */
-export function sentencesAround(email: string, quote: string): string[] {
-  const text = normaliseText(email);
+export function placesOfQuote(email: string, quote: string): QuotePlace[] {
+  const text = email.split(/\r?\n/).map(normaliseText).join('\n');
   const wanted = normaliseText(quote);
   if (wanted === '') return [];
-  const found: string[] = [];
-  for (let at = text.indexOf(wanted); at !== -1; at = text.indexOf(wanted, at + 1)) {
-    const before = text.slice(0, at).split(/(?<=[.!?])\s/).at(-1) ?? '';
-    const after = text.slice(at + wanted.length);
-    const rest = /[.!?]$/.test(wanted) ? '' : (after.split(/(?<=[.!?])\s/)[0] ?? '');
-    found.push(before + wanted + rest);
-  }
-  return found;
+  const pattern = new RegExp(wanted.split(' ').map(escapeRegExp).join('\\s+'), 'g');
+  return [...text.matchAll(pattern)].map((match) => {
+    const around = (end: RegExp) => {
+      const before = text.slice(0, match.index).split(end).at(-1) ?? '';
+      const rest = text.slice(match.index);
+      const stop = [...rest.matchAll(end)].find(({ index }) => index >= match[0].length);
+      return (before + rest.slice(0, stop?.index)).replace(/\s+/g, ' ').trim();
+    };
+    return { sentence: around(SENTENCE_END), line: around(LINE_END) };
+  });
 }
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** True when the number is written in the text. "1,50,000" and "1.80" match 150000 and 1.8. */
 export function numberAppears(text: string, value: string): boolean {
@@ -52,7 +66,7 @@ export function wordsAppear(text: string, phrase: string): boolean {
 
 /** True when the reference is in the text as a whole word, so "1" does not match "1043". */
 export function referenceAppears(text: string, reference: string): boolean {
-  const wanted = normaliseText(reference).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const wanted = escapeRegExp(normaliseText(reference));
   if (wanted === '') return false;
   return new RegExp(`(?<![\\p{L}\\p{N}])${wanted}(?![\\p{L}\\p{N}])`, 'u').test(normaliseText(text));
 }

@@ -67,6 +67,32 @@ describe('extract', () => {
     });
   });
 
+  it('closes both wrong-ACCEPT gaps when the LLM reads the email wrongly', async () => {
+    const text = 'We confirm the order for 200 label rolls at 85 rs.';
+    const provider = new FakeProvider(() => ({
+      ...nothing,
+      confirms_po_as_is: { scope: 'all', lines: [], quote: 'We confirm the order' },
+      lines: [
+        {
+          item: { status: 'found', value: 'label', quote: 'label rolls' },
+          qty: { status: 'found', value: '200', quote: '200' },
+          uom: missing,
+          price: missing,
+          currency: missing,
+          delivery_date: missing,
+          substitution: { value: false, quote: null },
+        },
+      ],
+    }));
+    expect(await extract(provider, { ...email, text })).toMatchObject({
+      status: 'ok',
+      extraction: {
+        confirms_po_as_is: { scope: 'none', lines: [], needsReview: true },
+        lines: [{ qty: { value: '200' }, uom: { status: 'ambiguous', value: null } }],
+      },
+    });
+  });
+
   it('reports an outage as a status', async () => {
     const down = new FakeProvider(() => new LlmUnavailableError('down'));
     expect(await extract(down, email)).toEqual({ status: 'unavailable', problem: 'down' });

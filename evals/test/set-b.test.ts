@@ -99,6 +99,13 @@ describe('scoreCase', () => {
     },
   );
 
+  it('DEV17: code corrects the wrong answer the LLM gave in the first run', async () => {
+    const testCase = byId('DEV17');
+    const claim = { scope: 'all', lines: [], quote: 'We confirm the order' };
+    const result = await score(testCase, { ...perfectAnswer(testCase), confirms_po_as_is: claim });
+    expect(result.confirms).toMatchObject({ actual: 'none', correct: true, tooWide: false });
+  });
+
   it('compares items without case and numbers by value', async () => {
     const testCase = byId('EXT06');
     const answer = perfectAnswer(testCase);

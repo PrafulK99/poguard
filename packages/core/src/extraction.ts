@@ -1,15 +1,15 @@
 import { z } from 'zod';
 import { currencyAppears, normaliseCurrency } from './currencies.ts';
-import { resolveDate } from './dates.ts';
+import { resolveDate, withoutDates } from './dates.ts';
 import {
   numberAppears,
+  placesOfQuote,
   quoteAppears,
   referenceAppears,
-  sentencesAround,
   wordsAppear,
 } from './email-text.ts';
-import { findPoNumbers, normalisePoNumber } from './po-number.ts';
-import { ASSUMED_COUNT_UNIT, normaliseUnit } from './units.ts';
+import { findPoNumbers, normalisePoNumber, withoutPoNumbers } from './po-number.ts';
+import { ASSUMED_COUNT_UNIT, findUnitWord, findUnitWordBeside, normaliseUnit } from './units.ts';
 
 export interface SupplierEmail {
   readonly text: string;
@@ -160,7 +160,7 @@ function checkLine(line: RawExtraction['lines'][number], email: SupplierEmail): 
       wordsAppear(quote, value) ? value : null,
     ),
     qty,
-    uom: checkUnit(line.uom, qty, email),
+    uom: checkUnit(line, qty, email),
     price: checkNumber(line.price, email),
     currency: checkField(line.currency, email, 'The quote does not name this currency', (value, quote) => {
       const code = normaliseCurrency(value);
@@ -179,9 +179,16 @@ function checkNumber(field: RawField, email: SupplierEmail): CheckedField {
   );
 }
 
-function checkUnit(field: RawField, qty: CheckedField, email: SupplierEmail): CheckedField {
-  // A plain count such as "tape 300" means EA, but it stays marked as assumed (DECISIONS D15).
+function checkUnit(
+  { uom: field, item }: RawExtraction['lines'][number],
+  qty: CheckedField,
+  email: SupplierEmail,
+): CheckedField {
   if (field.status === 'missing' && qty.status === 'found') {
+    // The LLM can miss the unit in "200 label rolls". Assuming EA there could accept 200 of the wrong thing.
+    const unitWord = findUnitWordBeside(email.text, qty.value) ?? findUnitWord(item.value ?? '');
+    if (unitWord !== null) return ambiguous(qty.quote, `"${unitWord}" may be the unit`);
+    // A plain count such as "tape 300" means EA, but it stays marked as assumed (DECISIONS D15).
     return { status: 'found', value: ASSUMED_COUNT_UNIT, quote: qty.quote, assumed: true };
   }
   return checkField(field, email, 'The unit is not known, or is not in the quote', (value, quote) =>
@@ -225,6 +232,18 @@ const EARLIER_ORDER = new RegExp(
   ].join('|'),
 );
 
+const WHOLE_ORDER =
+  /(?<!\b(?:of|at|after)\s+)\ball\b(?!\s+(?:the\s+best\b|(?:the\s+)?\d))|\beverything\b|\bsab(?:hi)?\b|\bas per (?:(?:the|your|our)\s+)?(?:po|p\.o\.|purchase order|order)(?![a-z])/;
+const NUMBER = /\d|\b(?:hundred|thousand|lakh|sau|haza+r)\b/;
+
+/** Drops the numbers that are not a quantity or a price: PO numbers, dates, "3 items" and line references. */
+function withoutOtherNumbers(text: string, references: readonly string[]): string {
+  const rest = withoutDates(withoutPoNumbers(text)).replace(/\b\d{1,2}\s+(?=(?:line\s+)?(?:items?|lines?)\b)/g, ' ');
+  return references
+    .filter((reference) => /^\d+$/.test(reference))
+    .reduce((left, reference) => left.replace(new RegExp(`\\b${reference}\\b`, 'g'), ' '), rest);
+}
+
 function checkConfirms(
   { scope, lines, quote }: RawExtraction['confirms_po_as_is'],
   email: SupplierEmail,
@@ -239,9 +258,17 @@ function checkConfirms(
   });
 
   if (quote === null || !quoteAppears(email.text, quote)) return reject('The quote is not in the email');
-  if (sentencesAround(email.text, quote).some((sentence) => EARLIER_ORDER.test(sentence))) {
+  const places = placesOfQuote(email.text, quote);
+  if (places.some(({ sentence }) => EARLIER_ORDER.test(sentence))) {
     return reject('It refers to an earlier order, not to this PO');
   }
+  // "We confirm the order for 1000 kg at 150" confirms those terms only, not every line of the PO.
+  const confirmsOnlyItsOwnTerms = places.some(
+    ({ sentence, line }) =>
+      NUMBER.test(withoutOtherNumbers(sentence, lines)) &&
+      !WHOLE_ORDER.test(withoutOtherNumbers(line, [])),
+  );
+  if (confirmsOnlyItsOwnTerms) return reject('It confirms only the terms it states');
   if (scope === 'all' && EXCLUSION.test(email.text)) {
     return reject('The email makes an exception, so "all" could accept a line it leaves out');
   }

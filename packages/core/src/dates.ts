@@ -35,6 +35,11 @@ function writtenDates(text: string): WrittenDate[] {
   ];
 }
 
+/** Blanks out dates, so that what is left can be searched for other numbers. */
+export function withoutDates(text: string): string {
+  return [ISO, NUMERIC, DAY_MONTH, MONTH_DAY].reduce((rest, date) => rest.replace(date, ' '), text);
+}
+
 /**
  * Checks the LLM's date against the day and month written in the quote, and works out
  * the year in code: the stated year, or else the first such date on or after the day

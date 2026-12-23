@@ -12,6 +12,11 @@ export function findPoNumbers(text: string): string[] {
   return [...new Set([...text.matchAll(PO_NUMBER)].map((match) => `PO-${match[1]}`))];
 }
 
+/** Leaves "po" in place of "PO-1042", so that what is left can be searched for other numbers. */
+export function withoutPoNumbers(text: string): string {
+  return text.replace(PO_NUMBER, 'po ');
+}
+
 /** "PO 1042", "PO1042" and "1042" all become "PO-1042". */
 export function normalisePoNumber(written: string): string | null {
   const digits = written.match(NUMBER)?.[0];

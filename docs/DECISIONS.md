@@ -36,7 +36,7 @@ These are POGuard's own product decisions, **not Heizen's rules**. They answer t
 | D12 | Which lines "as per PO" covers | `confirms_po_as_is` is `{ scope: "none" \| "all" \| "listed", lines: [], quote }`. Only covered lines are copied from the PO. If a listed line cannot be matched to the PO, set `NEEDS_REVIEW` | None. As D11 |
 | D13 | Confirmed delivery before `stock_as_of` | Do not calculate cover. Set `NEEDS_REVIEW` | None. The cover flag arrives already calculated |
 | D14 | When "as per PO" is `"all"` | Use `"all"` when the supplier confirms the whole order: "everything confirmed", "all items as ordered", "sab ok". Use `"none"` when they only confirm the terms they spell out, such as "we confirm 1000 kg at 150". This rule is in the extraction prompt | None. As D11 |
-| D15 | A plain count with no unit, such as "tape 300" | Code sets the unit to `EA` and marks it as assumed. The mark must stay with the value. If the PO unit is not `EA`, the result is `EXCEPTION_UOM` | None. Set A always gives a unit |
+| D15 | A plain count with no unit, such as "tape 300" | Code sets the unit to `EA` and marks it as assumed. It does not do this when a unit or pack word is near the number (E20). The mark must stay with the value. If the PO unit is not `EA`, the result is `EXCEPTION_UOM` | None. Set A always gives a unit |
 | D16 | PO number and safety flags | One PO number per email, not per line, as Set B labels it. An email can raise both safety flags | None |
 
 **Checked against the data:** with these decisions, the rules still give the expected action set in all 60 order cases. The 2 safety cases could not be tested the same way, because they need the Phase 2 safety check.
@@ -162,6 +162,8 @@ These were chosen under that rule, not decided one by one. None affects a Set A 
 | E16 | The safety LLM raises a flag, but its quote is not in the email | The flag still counts |
 | E17 | The LLM returns a currency as written, such as "rs", instead of `INR` | Code turns it into the code, and the quote must still show that currency. If it names no single known currency, the field is `ambiguous` |
 | E18 | The sentence with the as-per-PO quote points to an earlier order, such as "last time", "previous order", "as usual" or "pehle jaisa" | Code rejects the claim, whatever the LLM says: no PO value is copied, and it is marked `needsReview`, so the app sets `NEEDS_REVIEW`. This can also catch a harmless email, such as "all confirmed, bank details same as before" in one sentence |
+| E19 | The sentence with the as-per-PO quote also states a quantity or price, and has no whole-order wording ("all", "everything", "sab", "as per PO"), such as "we confirm the order for 1000 kg at 150" | Code rejects the claim, as in E18. PO numbers, dates, line numbers and "3 items" do not count as quantities. "All 1000 kg" does not count as whole-order wording |
+| E20 | The LLM gives no unit, but a word that may be a unit or pack is beside the number or in the item name, such as "200 label rolls", "label rolls 200" or "5 boxes" | `ambiguous`. Code never assumes `EA` there. Known words are listed in `units.ts`, and any word in another script counts too. This includes "5000 carton boxes", because the email alone does not show whether a box is the item or the pack. Its Set B label is `null`, and Phase 3 can settle it by checking the PO |
 
 `lines` holds each line as the email names it, such as `"1"` or `"A-1"`. Code matches it to a PO line number or item, so the LLM never picks the PO line.
 

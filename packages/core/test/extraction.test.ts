@@ -111,6 +111,52 @@ describe('units', () => {
     expect(unit('tape 300', missing)).toEqual({ status: 'found', value: 'EA', quote: 'tape 300', assumed: true });
   });
 
+  it.each([
+    '200 label rolls',
+    '200 rolls',
+    '5 boxes',
+    '5000 carton boxes',
+    '200 of your best label rolls',
+    '200 (rolls)',
+    '200rolls',
+    '200 bori',
+    '200 peti',
+    '200 रोल',
+    'Label rolls 200',
+    'We have 1,000 bags',
+  ])('never assumes EA for "%s"', (text) => {
+    const number = text.match(/[\d,]+/)![0].replace(',', '');
+    const uom = check(text, { lines: [rawLine({ qty: found(number, text) })] }).lines[0]?.uom;
+    expect(uom).toMatchObject({ status: 'ambiguous', value: null });
+    expect(uom).not.toHaveProperty('assumed');
+  });
+
+  it('looks in the email, not only at the words the LLM quotes', () => {
+    const uom = check('Sending 200 label rolls', { lines: [rawLine({ qty: found('200', '200') })] }).lines[0]?.uom;
+    expect(uom).toMatchObject({ status: 'ambiguous', problem: '"rolls" may be the unit' });
+  });
+
+  it('looks at the item name too', () => {
+    const line = rawLine({ item: found('label roll', 'Label roll'), qty: found('200', '200') });
+    expect(check('Label roll: qty is 200', { lines: [line] }).lines[0]?.uom.status).toBe('ambiguous');
+  });
+
+  it('keeps a unit the LLM did read', () => {
+    expect(unit('200 label rolls', found('rolls', '200 label rolls'))?.value).toBe('ROLL');
+  });
+
+  it.each([
+    'tape 300',
+    'label rolls 200 and tape 300',
+    'tape 300, label rolls 200',
+    'tape 300 no change',
+    'tape 300 can be sent',
+    'tape 300 at 40 per roll',
+  ])('still assumes EA for the 300 in "%s"', (text) => {
+    const uom = check(text, { lines: [rawLine({ qty: found('300', '300') })] }).lines[0]?.uom;
+    expect(uom).toMatchObject({ value: 'EA', assumed: true });
+  });
+
   it('assumes nothing without a quantity', () => {
     const line = check('tape at 40', { lines: [rawLine({ price: found('40', 'at 40') })] }).lines[0];
     expect(line?.uom.status).toBe('missing');
@@ -317,6 +363,51 @@ describe('confirms_po_as_is', () => {
     const quote = text.startsWith('Sab') ? 'Sab ok' : 'Everything is confirmed';
     const result = confirms(text, { scope: 'all', lines: [], quote });
     expect(result).toEqual({ scope: 'all', lines: [], quote });
+  });
+
+  const ownTerms = {
+    scope: 'none',
+    lines: [],
+    problem: 'It confirms only the terms it states',
+    needsReview: true,
+  };
+
+  it.each([
+    ['We confirm the order for 500 kg at 90 rs/kg.', 'We confirm the order'],
+    ['We confirm the order at Rs. 90.', 'We confirm the order'],
+    ['We confirm the order for 500 kg.', 'We confirm the order for 500 kg'],
+    ['Order confirmed for five hundred kg.', 'Order confirmed'],
+    ['We confirm PO-1042, 500 kg by 10 Jan.', 'We confirm PO-1042'],
+    ['We confirm all 500 kg at 90.', 'We confirm'],
+    ['First of all, we confirm 500 kg.', 'we confirm'],
+    ['We confirm the order for 500 kg\nAll documents will follow', 'We confirm the order'],
+    ['We confirm the order for 500 nos. All documents will follow.', 'We confirm the order'],
+  ])('confirms only the stated terms for "%s"', (text, quote) => {
+    expect(confirms(text, { scope: 'all', lines: [], quote })).toEqual({ ...ownTerms, quote });
+  });
+
+  it('applies to listed lines too', () => {
+    const quote = 'Line 1 confirmed at 90 rs';
+    expect(confirms(quote, { scope: 'listed', lines: ['1'], quote })).toEqual({ ...ownTerms, quote });
+  });
+
+  it.each([
+    ['All items confirmed, 500 kg at 90.', 'confirmed'],
+    ['Everything is confirmed, 500 kg at 90.', 'Everything is confirmed'],
+    ['Sab ok hai, 500 kg at 90.', 'Sab ok hai'],
+    ['Confirmed as per PO, 500 kg at 90.', 'Confirmed'],
+    ['Confirmed as per your PO-1042, 500 kg at 90.', 'Confirmed'],
+    ['All 3 items confirmed.', 'All 3 items confirmed'],
+    ['PO-1042 is confirmed, delivery by 10 Jan 2027.', 'PO-1042 is confirmed'],
+    ['We confirm the order. Price is 90.', 'We confirm the order.'],
+  ])('still accepts the whole order for "%s"', (text, quote) => {
+    expect(confirms(text, { scope: 'all', lines: [], quote })).toEqual({ scope: 'all', lines: [], quote });
+  });
+
+  it('does not take line numbers for quantities', () => {
+    const quote = 'Lines 1 and 2 are confirmed';
+    const claim = { scope: 'listed' as const, lines: ['1', '2'], quote };
+    expect(confirms(`${quote}.`, claim)).toEqual(claim);
   });
 
   it('rejects output where scope and lines disagree', () => {
