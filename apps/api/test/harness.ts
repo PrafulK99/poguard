@@ -7,6 +7,8 @@ import { expect, inject } from 'vitest';
 import { AppModule } from '../src/app.module.ts';
 import { connect, type Database } from '../src/database.ts';
 import { DEMO_DATE } from '../src/demo-date.ts';
+import type { Llm } from '../src/llm/choose-provider.ts';
+import type { Settings } from '../src/settings.ts';
 import type { Prisma } from '../src/generated/prisma/client.ts';
 import { Pipeline } from '../src/messages/pipeline.ts';
 import { VISITOR_COOKIE } from '../src/visitor.ts';
@@ -81,25 +83,30 @@ export class TestApp {
   readonly db: Database;
   readonly provider: FakeProvider;
   readonly #app: NestExpressApplication;
-  readonly #url: string;
+  readonly url: string;
   readonly #answers: Answers;
 
   private constructor(db: Database, provider: FakeProvider, app: NestExpressApplication, url: string, answers: Answers) {
     this.db = db;
     this.provider = provider;
     this.#app = app;
-    this.#url = url;
+    this.url = url;
     this.#answers = answers;
   }
 
-  static async start({ secureCookie = false } = {}): Promise<TestApp> {
+  static async start({ llm, ...settings }: Partial<Settings> & { llm?: Partial<Llm> } = {}): Promise<TestApp> {
     const db = connect(inject('databaseUrl'));
     const answers: Answers = { safety: NO_FLAGS, extraction: null };
     const provider = new FakeProvider(({ schemaName }) =>
       schemaName === 'safety_check' ? answers.safety : answers.extraction,
     );
     const app = await NestFactory.create<NestExpressApplication>(
-      AppModule.with({ db, llm: { name: 'fake', provider }, secureCookie }),
+      AppModule.with({
+        db,
+        // With a live reader, only a text that says "stored" counts as an example.
+        llm: { stored: { name: 'fake', provider }, hasStoredReply: (text) => text.includes('stored'), live: null, ...llm },
+        settings: { secureCookie: false, proxySecret: null, ipHashKey: randomUUID(), ...settings },
+      }),
       { logger: false },
     );
     await app.listen(0, '127.0.0.1');
@@ -115,16 +122,20 @@ export class TestApp {
 
   /** An email in the shared inbox, as a mail connector would deliver it. */
   async receive(poNumber: string, text: string, provider: LlmProvider = this.provider, name: 'fake' | 'groq' = 'fake') {
-    const pipeline = new Pipeline(this.db, { name, provider });
-    const id = await pipeline.receive({ poNumber, text, receivedAt: DEMO_DATE, visitorId: null });
+    const id = await new Pipeline(this.db).receive({ poNumber, text, receivedAt: DEMO_DATE, visitorId: null }, { name, provider });
     return id as string;
   }
 
-  async call(method: 'GET' | 'POST', path: string, options: { visitor?: string | undefined; body?: unknown } = {}) {
-    const response = await fetch(this.#url + path, {
+  async call(
+    method: 'GET' | 'POST',
+    path: string,
+    options: { visitor?: string | undefined; body?: unknown; headers?: Record<string, string> } = {},
+  ) {
+    const response = await fetch(this.url + path, {
       method,
       headers: {
         'content-type': 'application/json',
+        ...options.headers,
         ...(options.visitor === undefined ? {} : { cookie: `${VISITOR_COOKIE}=${options.visitor}` }),
       },
       ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),

@@ -186,3 +186,17 @@ model HumanReview {
   @@id([messageId, visitorId])
   @@map("human_reviews")
 }
+
+/// One row for each submission, review or live LLM try, to count the limits. Deleted after 24 hours.
+model UsageCount {
+  id        Int      @id @default(autoincrement())
+  /// "save" or "live"
+  kind      String
+  visitorId String   @map("visitor_id") @db.Uuid
+  /// The visitor's address as a keyed code. The address itself is never saved.
+  ipHash    String   @map("ip_hash")
+  createdAt DateTime @default(dbgenerated("statement_timestamp()")) @map("created_at") @db.Timestamptz(3)
+
+  @@index([kind, createdAt])
+  @@map("usage_counts")
+}

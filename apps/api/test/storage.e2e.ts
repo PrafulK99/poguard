@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { SamplePurchaseOrders } from '../src/contract.ts';
-import { connect } from '../src/database.ts';
+import { connect, requireUtc } from '../src/database.ts';
 import { DEMO_DATE } from '../src/demo-date.ts';
 import type { Prisma } from '../src/generated/prisma/client.ts';
 import { sampleProvider } from '../src/llm/sample-provider.ts';
@@ -71,6 +71,16 @@ describe('an interrupted email', () => {
     expect(status).toBe(500);
     await expectUnfinished(poNumber, visitor);
   });
+});
+
+it('does not start on a connection that is not in UTC', async () => {
+  await expect(requireUtc(app.db)).resolves.toBeUndefined();
+  // A hosted pooler can ignore the setting we send. Here the address overrules it, with the same effect.
+  const url = new URL(process.env['TEST_DATABASE_URL']!);
+  url.searchParams.set('options', '-c timezone=Asia/Kolkata');
+  const db = connect(url.href);
+  await expect(requireUtc(db)).rejects.toThrow('must use UTC, but it uses Asia/Kolkata');
+  await db.$disconnect();
 });
 
 it('saves the right time, whatever time zone the server is in', async () => {
@@ -195,7 +205,7 @@ describe('seed data', () => {
     const { status, body } = await app.call('GET', '/purchase-orders');
     expect(status).toBe(200);
     const { purchaseOrders, ...rest } = body as SamplePurchaseOrders;
-    expect(rest).toEqual({ demoDate: DEMO_DATE, liveLlm: false });
+    expect(rest).toEqual({ demoDate: DEMO_DATE, liveLlm: false, liveTriesPerVisitor: 5 });
     expect(purchaseOrders.map(({ number }) => number)).toEqual(readSeedData().purchaseOrders.map(({ number }) => number));
     expect(purchaseOrders[0]).toMatchObject({ supplier: 'Suncrest Spices', lines: [{ quantity: '1000', unitPrice: '150', needDate: '2027-01-10' }] });
     const examples = purchaseOrders.flatMap((po) => po.examples);
@@ -205,10 +215,10 @@ describe('seed data', () => {
 
   it('sends unknown text to review, with the flags that code can find', async () => {
     const db = connect(process.env['TEST_DATABASE_URL']);
-    const pipeline = new Pipeline(db, { name: 'fake', provider: sampleProvider(readSeedData().emails) });
+    const reader = { name: 'fake', provider: sampleProvider(readSeedData().emails) } as const;
     const text = 'Our bank account has changed, please pay to the new account.';
     const visitorId = randomUUID();
-    const id = await pipeline.receive({ poNumber: await app.createPo(), text, receivedAt: DEMO_DATE, visitorId });
+    const id = await new Pipeline(db).receive({ poNumber: await app.createPo(), text, receivedAt: DEMO_DATE, visitorId }, reader);
     await db.$disconnect();
     const message = (await app.call('GET', `/messages/${id}`, { visitor: visitorId })).body as Message;
     expect(message).toMatchObject({ status: 'NEEDS_REVIEW', safetyActions: ['REFUSE_ROUTE_VENDOR_MASTER'] });

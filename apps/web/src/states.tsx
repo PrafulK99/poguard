@@ -17,7 +17,7 @@ export const Tag = ({ tone, children }: { readonly tone: Tone; readonly children
 export function Loading() {
   return (
     <div role="status">
-      <span className="sr-only">Loading</span>
+      <h1 className="sr-only">Loading</h1>
       <div aria-hidden className="animate-pulse space-y-3 motion-reduce:animate-none">
         <div className="h-7 w-40 rounded bg-line" />
         <div className="h-4 w-full max-w-lg rounded bg-line" />

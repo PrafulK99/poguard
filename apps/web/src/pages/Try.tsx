@@ -37,7 +37,7 @@ export function TryPage() {
 }
 
 function TryForm({
-  samples: { purchaseOrders, liveLlm, demoDate },
+  samples: { purchaseOrders, liveLlm, liveTriesPerVisitor, demoDate },
   start,
 }: {
   readonly samples: SamplePurchaseOrders;
@@ -97,11 +97,11 @@ function TryForm({
         <label htmlFor="text" className="font-semibold">
           Reply from the supplier
         </label>
-        {!liveLlm && (
-          <p id="text-limit" className="mt-1 max-w-[65ch] text-pretty">
-            No live LLM is connected here, so POGuard can read only the examples, exactly as written. Any other text goes to review.
-          </p>
-        )}
+        <p id="text-limit" className="mt-1 max-w-[65ch] text-pretty">
+          {liveLlm
+            ? `Your own text is sent to Groq, an outside AI service, to be read. You can do that ${liveTriesPerVisitor} times in 24 hours. The examples use stored answers and always work.`
+            : 'No live LLM is connected here, so POGuard can read only the examples, exactly as written. Any other text goes to review.'}
+        </p>
         {order && order.examples.length > 0 && (
           <div role="group" aria-label={`Examples for ${poNumber}`} className="mt-2 flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted">{order.examples.length === 1 ? 'Example:' : 'Examples:'}</span>
@@ -126,7 +126,7 @@ function TryForm({
           value={text}
           onChange={(event) => setText(event.target.value)}
           aria-invalid={problem !== null && text.trim() === ''}
-          aria-describedby={liveLlm ? 'text-help' : 'text-limit text-help'}
+          aria-describedby="text-limit text-help"
           className="input mt-2 block field-sizing-content min-h-56 leading-relaxed"
         />
         <p id="text-help" className="mt-1 text-sm text-muted">
@@ -143,7 +143,7 @@ function TryForm({
             {isSending ? 'Checking' : 'Check this reply'}
           </button>
           <p role="status" className="text-sm text-muted">
-            {isSending ? 'Reading the reply. This can take a few seconds.' : ''}
+            {isSending ? `Reading the reply. This can take ${liveLlm && !isExample ? 'up to 20' : 'a few'} seconds.` : ''}
           </p>
         </div>
         <p className="mt-4 max-w-[65ch] text-sm text-pretty text-muted">

@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { OrderAction } from '@poguard/core';
 import { z } from 'zod';
+import { deleteExpiredVisitorData } from '../cleanup.ts';
 import { toJson, type Database } from '../database.ts';
 import { Prisma } from '../generated/prisma/client.ts';
 import { DATABASE } from '../tokens.ts';
@@ -62,8 +63,8 @@ export class Reviews {
     const decided = decision?.lines ?? purchaseOrder.lines.map(({ lineNo }) => ({ lineNo, status: 'NEEDS_REVIEW', actions: [] }));
 
     const outcome = review.kind === 'APPROVE' ? approve(decision?.status, decided) : override(decided, review.lines);
-    try {
-      await this.#db.humanReview.create({
+    const save = () =>
+      this.#db.humanReview.create({
         data: {
           messageId,
           visitorId,
@@ -73,8 +74,15 @@ export class Reviews {
           outcome: toJson(outcome),
         },
       });
+    try {
+      await save().catch(async (error: unknown) => {
+        if (codeOf(error) !== 'P2002') throw error;
+        // An earlier review older than 24 hours is hidden, but may still wait for the cleanup. It must not block a new one.
+        await deleteExpiredVisitorData(this.#db);
+        return save();
+      });
     } catch (error) {
-      const code = error instanceof Prisma.PrismaClientKnownRequestError ? error.code : null;
+      const code = codeOf(error);
       if (code === 'P2002') throw new ConflictException('You have already reviewed this message');
       // The cleanup deleted the message in the meantime.
       if (code === 'P2003') throw new NotFoundException('There is no such message');
@@ -82,6 +90,8 @@ export class Reviews {
     }
   }
 }
+
+const codeOf = (error: unknown) => (error instanceof Prisma.PrismaClientKnownRequestError ? error.code : null);
 
 interface DecidedLine {
   readonly lineNo: number;

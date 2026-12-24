@@ -11,10 +11,10 @@ import {
   type SafetyResult,
 } from '@poguard/llm';
 import { toJson, type Database } from '../database.ts';
-import type { Llm } from '../llm/choose-provider.ts';
+import type { Reader } from '../llm/choose-provider.ts';
 import { RecordingProvider, type LlmCall } from '../llm/recording-provider.ts';
 import { findPurchaseOrder } from '../purchase-orders.ts';
-import { DATABASE, LLM } from '../tokens.ts';
+import { DATABASE } from '../tokens.ts';
 
 export interface IncomingEmail {
   readonly poNumber: string;
@@ -34,6 +34,7 @@ interface Processed {
   readonly safety: SafetyResult;
   readonly extraction: ExtractionResult;
   readonly calls: readonly LlmCall[];
+  readonly readBy: Reader['name'];
   readonly decision: OrderDecision;
   readonly latencyMs: number;
 }
@@ -45,21 +46,19 @@ interface Processed {
 @Injectable()
 export class Pipeline {
   readonly #db: Database;
-  readonly #llm: Llm;
 
-  constructor(@Inject(DATABASE) db: Database, @Inject(LLM) llm: Llm) {
+  constructor(@Inject(DATABASE) db: Database) {
     this.#db = db;
-    this.#llm = llm;
   }
 
   /** Returns the message ID, or null when there is no such PO. */
-  async receive(email: IncomingEmail): Promise<string | null> {
+  async receive(email: IncomingEmail, reader: Reader): Promise<string | null> {
     const stored = await findPurchaseOrder(this.#db, email.poNumber);
     if (stored === null) return null;
 
     const startedAt = performance.now();
     const { id, hasEarlierReply } = await this.#saveEmail(email, stored.id);
-    const provider = new RecordingProvider(this.#llm.provider);
+    const provider = new RecordingProvider(reader.provider);
     const [safety, extraction] = await Promise.all([
       checkSafety(provider, email.text),
       extract(provider, { text: email.text, receivedAt: email.receivedAt }),
@@ -77,6 +76,7 @@ export class Pipeline {
       safety,
       extraction,
       calls: provider.calls,
+      readBy: reader.name,
       decision,
       latencyMs: Math.round(performance.now() - startedAt),
     });
@@ -105,7 +105,7 @@ export class Pipeline {
   }
 
   /** All or nothing, so a crash can never leave a decision without its log. */
-  async #saveDecision(messageId: string, { po, safety, extraction, calls, decision, latencyMs }: Processed) {
+  async #saveDecision(messageId: string, { po, safety, extraction, calls, readBy, decision, latencyMs }: Processed) {
     await this.#db.$transaction([
       this.#db.extraction.create({
         data: {
@@ -119,7 +119,7 @@ export class Pipeline {
           extractionPrompt: EXTRACTION_PROMPT_VERSION,
           safetyModel: SAFETY_MODEL,
           safetyPrompt: SAFETY_PROMPT_VERSION,
-          provider: this.#llm.name,
+          provider: readBy,
         },
       }),
       this.#db.decision.create({

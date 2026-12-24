@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigation } from 'react-router';
+import { useIsWaking } from './waking.ts';
 
 const LINKS = [
   { to: '/', label: 'Inbox' },
@@ -10,6 +11,7 @@ const LINKS = [
 export function Layout() {
   const { pathname } = useLocation();
   const isLoading = useNavigation().state === 'loading';
+  const isWaking = useIsWaking();
   const main = useRef<HTMLElement>(null);
   const shown = useRef(pathname);
 
@@ -48,6 +50,16 @@ export function Layout() {
         <p role="status" className="sr-only">
           {isLoading ? 'Loading' : ''}
         </p>
+        <div role="status" className="mb-5 rounded bg-accent-soft px-3 py-2 empty:hidden">
+          {isWaking && (
+            <>
+              <p className="font-semibold text-accent-strong">The demo server is waking up</p>
+              <p className="max-w-[80ch] text-pretty">
+                It sleeps when nobody is using it, and waking takes about a minute. Keep this page open, it will continue by itself.
+              </p>
+            </>
+          )}
+        </div>
         <div className={isLoading ? 'opacity-60 transition-opacity delay-150 motion-reduce:transition-none' : undefined}>
           <Outlet />
         </div>

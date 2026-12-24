@@ -6,30 +6,36 @@ import { toIsoDate, type Database } from '../database.ts';
 import { DEMO_DATE } from '../demo-date.ts';
 import type { Prisma } from '../generated/prisma/client.ts';
 import { findPurchaseOrder } from '../purchase-orders.ts';
+import { liveProblemIn } from '../llm/live-provider.ts';
 import { DATABASE } from '../tokens.ts';
 import { byUrgency } from './urgency.ts';
 
 const PAGE_SIZE = 100;
 
 /** Reviewed means reviewed by this visitor. "accepted" asks for a saved ACCEPTED decision, so an unfinished message can never be in it. */
-const filtersFor = (visitorId: string): Readonly<Record<Filter, Prisma.SupplierMessageWhereInput>> => ({
-  needs_you: { reviews: { none: { visitorId } }, OR: [{ decision: null }, { decision: { status: { not: 'ACCEPTED' } } }] },
-  accepted: { reviews: { none: { visitorId } }, decision: { status: 'ACCEPTED' } },
-  done: { reviews: { some: { visitorId } } },
+const filtersFor = (review: Prisma.HumanReviewWhereInput): Readonly<Record<Filter, Prisma.SupplierMessageWhereInput>> => ({
+  needs_you: { reviews: { none: review }, OR: [{ decision: null }, { decision: { status: { not: 'ACCEPTED' } } }] },
+  accepted: { reviews: { none: review }, decision: { status: 'ACCEPTED' } },
+  done: { reviews: { some: review } },
   // Any order with such a line, even if another line still needs review.
   accepted_by_po_reference: { decision: { lines: { some: { acceptedByPoReference: true } } } },
 });
 
+/** Visitor data older than this is never shown, even if the cleanup is late. */
+const notExpired = () => ({ gt: new Date(Date.now() - 24 * 60 * 60 * 1_000) });
+
+const reviewedBy = (visitorId: string) => ({ visitorId, createdAt: notExpired() });
+
 /** The shared inbox, plus the visitor's own tries. Never another visitor's. */
 const visibleTo = (visitorId: string): Prisma.SupplierMessageWhereInput => ({
-  OR: [{ visitorId: null }, { visitorId }],
+  OR: [{ visitorId: null }, { visitorId, createdAt: notExpired() }],
 });
 
 const withDecision = (visitorId: string) =>
   ({
     purchaseOrder: { include: { supplier: true } },
     decision: { include: { lines: { orderBy: { lineNo: 'asc' } } } },
-    reviews: { where: { visitorId } },
+    reviews: { where: reviewedBy(visitorId) },
   }) as const satisfies Prisma.SupplierMessageInclude;
 type Row = Prisma.SupplierMessageGetPayload<{ include: ReturnType<typeof withDecision> }>;
 
@@ -44,7 +50,7 @@ export class Inbox {
   /** The newest 100, with the most urgent first. */
   async list(visitorId: string, filter: Filter | undefined): Promise<MessageList> {
     const visible = visibleTo(visitorId);
-    const filters = filtersFor(visitorId);
+    const filters = filtersFor(reviewedBy(visitorId));
     const matching = (name: Filter) => ({ AND: [visible, filters[name]] });
     // One snapshot, so the counts always agree with the list.
     const [rows, total, ...counts] = await this.#db.$transaction(
@@ -91,6 +97,7 @@ export class Inbox {
       safetyQuotes: extraction ? quotesIn(extraction.safety) : [],
       notes: fromJson(decision?.notes ?? []),
       unmatched: fromJson(decision?.unmatched ?? []),
+      liveProblem: extraction ? liveProblemIn([extraction.problem, safetyProblem(extraction.safety)]) : null,
       review: review
         ? {
             kind: review.kind,
@@ -160,6 +167,11 @@ export class Inbox {
 const quotesIn = (safety: unknown): string[] => {
   const { evidence } = fromJson<Pick<SafetyResult, 'evidence'>>(safety);
   return [...new Set(evidence.flatMap(({ quote, quoteInEmail }) => (quote !== null && quoteInEmail ? [quote] : [])))];
+};
+
+const safetyProblem = (safety: unknown): string | null => {
+  const { llm } = fromJson<Pick<SafetyResult, 'llm'>>(safety);
+  return llm.status === 'ok' ? null : llm.problem;
 };
 
 /** Only our own code writes these columns, from the same types. */

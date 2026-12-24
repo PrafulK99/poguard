@@ -1,0 +1,29 @@
+# Opens the live site a few times a day. This keeps a free Supabase project from pausing, and fails (GitHub
+# then sends an email) when the site is down or the 24-hour cleanup has stopped. It never uses Groq.
+name: Check the live site
+
+on:
+  schedule:
+    - cron: '23 1,7,13,19 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    # Does nothing until the repository variable SITE_URL is set.
+    if: vars.SITE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Wake the site and read its status
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          # The free API sleeps, so the first tries may fail while it wakes up.
+          status=$(curl --silent --show-error --fail --max-time 130 --retry 6 --retry-delay 10 --retry-all-errors "${SITE_URL%/}/api/status")
+          echo "Cleanup: $(jq -r .cleanup <<< "$status"), live LLM: $(jq -r .liveLlm <<< "$status")"
+          if [ "$(jq -r .cleanup <<< "$status")" != ok ]; then
+            echo "::error::Visitor data is older than 26 hours. See docs/LAUNCH.md, \"The cleanup is late\"."
+            exit 1
+          fi

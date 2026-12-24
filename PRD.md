@@ -186,7 +186,9 @@ These names match Heizen's public eval set.
 - Append-only: input, extraction, raw LLM replies, model, prompt version, rules version, PO and stock values used, actions, clause, human decision, latency
 
 ### Public demo protection
-- Rate limit per IP, plus a daily cap on LLM calls
+- Live LLM tries in 24 hours: 5 per visitor session, 15 per IP and 40 for everyone. People in one office share an IP
+- Submissions and reviews in one hour: 60 per visitor session and 180 per IP
+- A live try stops after 20 seconds. If the LLM is unavailable, say why and send the email to review
 - Sample cases use stored results, so the demo still works when the quota runs out
 - Visitor submissions and reviews are deleted after 24 hours. The shared samples and their logs are never deleted
 - Tell visitors not to paste confidential data
@@ -266,10 +268,10 @@ Stop after each phase for review.
 | **2. Extraction and safety** | LLM provider, schemas, quote check, safety check, Set B | Held-out field accuracy and safety results are reported, and the 2 Set A safety cases run |
 | **3. API** | Database, seed data, full pipeline, logs | One email goes from input to saved decision |
 | **4. Web** | Inbox, detail, review, try your own, Evals page (moved here from Phase 6) | US-1 to US-5 pass |
-| **5. Contracts** | Clause lookup, Set C | Search methods are compared and the best one is used |
-| **6. Launch** | Demo protection, deploy, README | Works in incognito with no setup |
+| **5. Contracts** (planned next) | Clause lookup, Set C | Search methods are compared and the best one is used |
+| **6. Launch** (built before Phase 5) | Demo protection, deploy, README | Works in incognito with no setup |
 
-**If time runs short, skip Phase 5.** The product is still complete without it.
+**Phase 5 is planned next, after the launch.** The product is complete without it.
 
 ## 11. Open questions
 
@@ -285,7 +287,7 @@ Stop after each phase for review.
 | Tuning to the 62 public cases | Keep Set B held-out cases; no case-specific code |
 | LLM invents a value | Quote check, `ambiguous` status, human review |
 | Wrong contract clause | Supplier filter, confidence check, human review |
-| Free API host sleeps when idle | Loading state, and wake it before sharing the link |
+| Free API host sleeps when idle | A message while it wakes up, and wake it before sharing the link |
 | Overclaiming | Say "synthetic data" in the app and README |
 
 ## 13. README must include

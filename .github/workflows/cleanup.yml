@@ -1,0 +1,31 @@
+# Option B in docs/LAUNCH.md: the hourly cleanup when the database cannot schedule it itself, as on Neon's
+# free plan. It calls the same database function as option A and can delete nothing else.
+name: Delete expired visitor data
+
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  cleanup:
+    # Off until the repository variable CLEANUP_BY_GITHUB is "true".
+    if: vars.CLEANUP_BY_GITHUB == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the cleanup function
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # Only for a database whose certificate is not public, such as Supabase.
+          DATABASE_CA_CERT: ${{ secrets.DATABASE_CA_CERT }}
+          PGCONNECT_TIMEOUT: '30'
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "::error::The repository secret DATABASE_URL is not set."; exit 1; fi
+          root=system
+          if [ -n "$DATABASE_CA_CERT" ]; then root="$RUNNER_TEMP/database.crt"; printf '%s\n' "$DATABASE_CA_CERT" > "$root"; fi
+          # Always checks who answers, whatever the copied address says about encryption.
+          psql "${DATABASE_URL%%\?*}?sslmode=verify-full&sslrootcert=$root" --no-psqlrc --set ON_ERROR_STOP=1 \
+            --command 'SELECT messages, reviews FROM delete_expired_visitor_data()'

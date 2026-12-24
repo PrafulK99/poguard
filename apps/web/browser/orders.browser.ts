@@ -120,8 +120,9 @@ test('a safety order is decided with the keyboard, and only this visitor sees it
   await stranger.close();
 });
 
-test('the API being down gives a clear message and a way back', async ({ page }) => {
-  await page.route('**/api/messages**', (route) => route.fulfill({ status: 502, body: 'Bad gateway' }));
+test('a broken API gives a clear message and a way back', async ({ page }) => {
+  // Not a 502, which means that the server is still waking up.
+  await page.route('**/api/messages**', (route) => route.fulfill({ status: 500, body: 'Broken' }));
   await page.goto('/');
   await expect(page.getByRole('alert')).toContainText('The server had a problem');
   await expectAccessible(page);

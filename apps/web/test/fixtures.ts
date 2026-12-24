@@ -82,6 +82,7 @@ export const message = (changes: Partial<MessageDetail> = {}): MessageDetail => 
   notes: [],
   unmatched: [],
   review: null,
+  liveProblem: null,
   log: null,
   ...changes,
 });
