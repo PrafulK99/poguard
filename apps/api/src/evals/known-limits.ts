@@ -1,3 +1,9 @@
+/** What the held-out score cannot show. */
+export const HELD_OUT_LIMITS: readonly string[] = [
+  'It is a small test: 12 short emails, with only one price and no PO numbers.',
+  'These emails have now been used. Any later prompt change needs new test emails.',
+];
+
 /** Copied from docs/DECISIONS.md section 5. A test fails when the two differ. */
 export const KNOWN_LIMITS: readonly string[] = [
   "A change with no number or date: \"tape is out of stock\", \"slightly less\", \"a bit late\", \"next Friday\", \"rate is revised\", \"rates are in USD\", \"packed in cases\" or \"brown tape instead\".",

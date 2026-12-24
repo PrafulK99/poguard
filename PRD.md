@@ -224,7 +224,7 @@ data/seed/       sample suppliers, POs, emails, contracts
 | POST | `/messages` | Submit your own email. Only that visitor can see it |
 | POST | `/messages/:id/review` | Approve or override |
 | GET | `/purchase-orders` | Sample POs with example emails, for "Try your own" |
-| GET | `/evals` | Saved eval results. Held-out shows "pending" |
+| GET | `/evals` | Saved eval results, with the held-out run on its own |
 | GET | `/health` | Health check |
 
 ## 9. Evaluation
@@ -241,7 +241,7 @@ Three separate test sets. **Never combine them into one score.**
 - Code under test must never see `expected_action` or `rationale`
 - Do not tune prompts or patterns to the wording of the 2 Set A safety cases. Keep their first result, even if it fails
 - Run the Set A baseline once
-- For held-out emails, print and commit totals only. Keep case details and cached replies in git-ignored folders
+- For held-out emails, print and commit totals only. Keep case details and cached replies in git-ignored folders. After the run, failures may be described by hand
 - In Set B, values that code copied from the PO do not count as invented
 - Set B must include "as per PO" emails (all lines, listed lines, and all lines except one) and lookalikes such as "same as last time". Report how often `confirms_po_as_is` is wrong, and list every line it wrongly accepted
 - Compare Set A with an LLM-only baseline that gets the same input

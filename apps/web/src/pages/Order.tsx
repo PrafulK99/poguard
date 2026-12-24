@@ -125,8 +125,9 @@ function Problems({ message }: { readonly message: MessageDetail }) {
     <div className="mt-3 space-y-2 empty:hidden">
       {problems.length > 0 && (
         <ul className="font-semibold">
-          {problems.map((problem) => (
-            <li key={problem}>{problem}</li>
+          {/* Two lines can have the same problem, so the text cannot be the key. */}
+          {problems.map((problem, index) => (
+            <li key={index}>{problem}</li>
           ))}
         </ul>
       )}

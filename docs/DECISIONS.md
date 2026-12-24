@@ -196,7 +196,7 @@ No product questions are open.
 These were made before the first LLM run:
 
 - **DEV08, line 2 item:** changed from "label roll" to "label", because the email says "labels" and never "label roll". Items are recorded as the email names them, in the singular.
-- **EXT02:** the first draft was in Hinglish. During label review, Praful asked for it in plain English, with the label and tape as per PO and the carton still being checked. The email and its label were rewritten together.
+- **EXT02:** rewritten because the first draft, in Hinglish, was too close to a held-out email. During label review, Praful asked for it in plain English, with the label and tape as per PO and the carton still being checked. The email and its label were rewritten together.
 
 The other dev label changes follow rules above: D14 for the scope in DEV16 and DEV20, also before the first run, and E20 for the line 1 units in DEV08 and DEV09, after it.
 
@@ -219,6 +219,18 @@ Made on 24 Dec 2026, before any held-out result existed. Only the Set B runner a
 - **Pairing:** a named item still counts most. Lines without an item are paired by their other values, so two in one email are not mixed up.
 - **File check:** `--check` validates a whole file without calling an LLM. It lists every problem by line number and field name only, never email text or label values. A real run does the same check first.
 - **Effect on scores:** none. The cached `extraction-3` replies still give 17/20 on dev and 6/6 on dev-extra, with every case scored the same as before.
+
+### Held-out result
+
+The first and only run was on 24 Dec 2026, with `extraction-3` and `safety-1`. The totals are in `evals/results/set-b-heldout.json`.
+
+- **Score:** 10 of 12 unseen emails had every value correct. 0 of the 18 values returned were invented, 2/2 risky emails were caught, and 0/10 harmless ones were flagged.
+- **H09:** read "motor" instead of "motor 7.5hp". The substitution was still caught, so the order goes to a buyer.
+- **H10:** "order confirm hai" was not accepted as confirming the whole order. That is safe, but too strict. The code patterns also missed the bank change, which was in Hinglish. The LLM caught it.
+- **Limits of this test:** 12 short emails, with only one price and no PO numbers. It says little about reading prices and nothing about reading PO numbers.
+- **How to show it:** always as counts, never as a percentage alone.
+- **What is published:** the totals, and these two failures described by hand. Other case details stay private.
+- **Later changes:** these emails have now been used. Any later prompt change needs new test emails.
 
 ### Known limits
 
@@ -254,7 +266,7 @@ To settle in Phase 6:
 - **"Approve" is only for an accepted order.** Any other suggestion shows its own action on the button. The API still stores both as `APPROVE`, which means agreeing with the actions shown.
 - **Prices in our own text** show ₹ and at least two decimals. A price with more decimals keeps them, so a difference is never hidden. The rule texts come from the frozen engine and show plain numbers, such as "from 12 to 12.2".
 - **Clean samples:** 6 of the 20 sample emails were added so that the inbox also shows normal orders. Their stored replies were written for the demo and did not come from an LLM, like those of the other samples. They are demo data, not a test of how well POGuard reads.
-- **Evals page:** it reads a fixed list of files in `evals/results`. Every failure needs an explanation, or the API does not start. Held-out shows "Pending", and Set C is left out until it exists.
+- **Evals page:** it reads a fixed list of files in `evals/results`. Every failure needs an explanation, or the API does not start. The held-out file holds totals only, so its two failures are described by hand. Set C is left out until it exists.
 - **Browser tests** use the Edge that Windows already has, the test database and stored replies. Do not run them beside `pnpm test:api`, because both empty that database.
 
 The web app reaches the API through its own address (`/api`), so the visitor cookie works. Phase 6 needs the same on the live site.

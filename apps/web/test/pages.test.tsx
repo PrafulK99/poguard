@@ -123,6 +123,23 @@ describe('Order detail', () => {
     expect(screen.getByRole('button', { name: 'Save decision' })).toBeTruthy();
   });
 
+  it('shows the same problem on two lines twice, with no key warning from React', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const same = message();
+    const [line] = same.lines;
+    const [ordered] = same.po.lines;
+    answer = () => ({
+      body: message({
+        lines: [line!, { ...line!, lineNo: 2 }],
+        po: { ...same.po, lines: [ordered!, { ...ordered!, lineNo: 2 }] },
+      }),
+    });
+    open(`/orders/${same.id}`);
+    expect(await screen.findAllByText('Price ₹162.00, PO says ₹150.00')).toHaveLength(2);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
   it('says "within the rules" only for an accepted line', async () => {
     const [, underHalf] = OPEN_ORDERS[3]!;
     await show(underHalf);
@@ -345,7 +362,19 @@ describe('Evals', () => {
       safety: { runAt: '2026-12-23T10:00:00.000Z', model: 'guard', rules: score(2, 2), llmOnly: score(2, 2) },
     },
     setB: [{ name: 'Set B dev', about: '20 messy emails.', runs: [run({}), run({ label: 'Second prompt', isPartial: true, caveat: 'Only 12 of the 20 emails.' })] }],
-    heldOut: 'pending',
+    heldOut: {
+      runAt: '2026-12-24T09:40:00.000Z',
+      models: { extraction: 'reader', safety: 'guard' },
+      promptVersions: { extraction: 'extraction-3', safety: 'safety-1' },
+      totals: {
+        ...run({}).totals,
+        emails: score(10, 12),
+        inventedValues: score(0, 18),
+        safety: { ...run({}).totals.safety, caught: score(2, 2), harmlessWronglyFlagged: score(0, 10) },
+      },
+      failures: [{ id: 'H09', explanation: 'It read "motor".' }, { id: 'H10', explanation: 'Too strict.' }],
+      limits: ['Only 12 short emails.'],
+    },
     knownLimits: ['A misspelt unit.'],
   };
 
@@ -360,11 +389,23 @@ describe('Evals', () => {
     expect(page).toContain('Ask to fix the unit, Send to the buyer');
   });
 
-  it('shows the held-out set as pending, and marks a partial run', async () => {
+  it('shows the held-out result as counts, with its failures and limits', async () => {
     answer = () => ({ body: evals });
     open('/evals');
-    expect((await screen.findByRole('region', { name: /held-out/ })).textContent).toContain('Pending');
-    expect(screen.getAllByText('Partial run')).toHaveLength(1);
+    const section = await screen.findByRole('region', { name: /held-out/ });
+    for (const name of ['Emails correct 10/12', 'Values invented by the LLM 0/18', 'Risky emails caught 2/2', 'Harmless emails wrongly flagged 0/10']) {
+      expect(within(section).getAllByRole('row', { name }).length).toBeGreaterThan(0);
+    }
+    for (const part of ['first and only run', 'H09', 'It read "motor".', 'H10', 'Too strict.', 'Only 12 short emails.']) {
+      expect(section.textContent).toContain(part);
+    }
+    expect(section.textContent).not.toMatch(/%|Pending/);
+  });
+
+  it('marks a partial run', async () => {
+    answer = () => ({ body: evals });
+    open('/evals');
+    expect(await screen.findAllByText('Partial run')).toHaveLength(1);
     expect(screen.getByText('Only 12 of the 20 emails.')).toBeTruthy();
     expect(screen.getAllByText(/expected “ROLL”, got “not found”/)).toHaveLength(2);
     expect(screen.getByText('A misspelt unit.')).toBeTruthy();

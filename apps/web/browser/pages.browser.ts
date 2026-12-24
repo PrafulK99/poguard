@@ -40,7 +40,9 @@ test('the evals page shows the saved results, with every part open', async ({ pa
   await page.goto('/evals');
   await expect(page.getByRole('row', { name: 'Orders 60/60 56/60' })).toBeVisible();
   await expect(page.getByText('not a before and after', { exact: false })).toBeVisible();
-  await expect(page.getByRole('region', { name: /held-out/ })).toContainText('Pending');
+  const heldOut = page.getByRole('region', { name: /held-out/ });
+  await expect(heldOut.getByRole('row', { name: 'Emails correct 10/12' })).toBeVisible();
+  await expect(heldOut).toContainText('12 short emails');
   await expect(page.getByText('Set C')).toHaveCount(0);
   await expectGoodPage(page);
   for (const summary of await page.locator('summary').all()) await summary.click();

@@ -46,8 +46,19 @@ describe('GET /evals', () => {
     }
   });
 
-  it('shows the held-out set as pending, and sends no Set C', () => {
-    expect(evals.heldOut).toBe('pending');
+  it('shows the only held-out run as counts, with both failures and its limits, and sends no Set C', () => {
+    const { totals, failures, limits, promptVersions } = evals.heldOut;
+    expect(share(totals.emails)).toBe('10/12');
+    expect(totals.inventedValues.correct).toBe(0);
+    expect(share(totals.safety.caught)).toBe('2/2');
+    expect(share(totals.safety.harmlessWronglyFlagged)).toBe('0/10');
+    expect(promptVersions).toEqual({ extraction: 'extraction-3', safety: 'safety-1' });
+    expect(failures.map(({ id }) => id)).toEqual(['H09', 'H10']);
+    // The limits come from the same file as the score.
+    expect(limits.join(' ')).toContain('12 short emails, with only one price and no PO numbers');
+    expect(totals.fields['price']?.stated.total).toBe(1);
+    expect(totals.fields['po_number']?.stated.total).toBe(0);
+    expect(JSON.stringify(evals.heldOut)).not.toContain('%');
     expect(Object.keys(evals)).toEqual(['setA', 'setB', 'heldOut', 'knownLimits']);
   });
 
@@ -57,7 +68,15 @@ describe('GET /evals', () => {
     const copies = ['set-b-dev.json', 'set-b-dev-extra.json'];
     const files = readdirSync(new URL('evals/results/', root)).filter((name) => name.endsWith('.json') && !copies.includes(name));
     for (const name of files) expect(source, name).toContain(`'${name}'`);
-    expect(source).not.toMatch(/'[^'\n]*(heldout|private\/)[^'\n]*'/);
+    expect(source).not.toMatch(/'[^'\n]*(private\/|details)[^'\n]*'/);
+  });
+
+  it('gives the same held-out result in the README and docs/DECISIONS.md', () => {
+    const section = (path: string, title: string) => text(path).split(`\n### ${title}\n`)[1]?.split(/\n##+ /)[0] ?? '';
+    for (const shown of [section('README.md', 'Held-out result'), section('docs/DECISIONS.md', 'Held-out result')]) {
+      for (const part of ['10 of 12', 'first and only run', '2/2', '0/10', 'H09', 'H10', 'one price', 'new test emails']) expect(shown).toContain(part);
+      expect(shown).not.toContain('%');
+    }
   });
 
   it('lists the same known limits as docs/DECISIONS.md', () => {
