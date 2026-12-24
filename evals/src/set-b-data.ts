@@ -4,7 +4,7 @@ import { z } from 'zod';
 const text = z.string().nullable();
 
 const lineSchema = z.strictObject({
-  item: z.string(),
+  item: text,
   qty: text,
   uom: text,
   price: text,
@@ -33,26 +33,60 @@ const caseSchema = z.strictObject({
 export type SetBCase = z.output<typeof caseSchema>;
 export type ExpectedReply = SetBCase['expected'];
 
-/** Errors name the line and field only, because the file may be the held-out set. */
-export function parseSetB(jsonl: string): SetBCase[] {
-  const cases = jsonl
-    .split(/\r?\n/)
-    .map((row, index) => ({ row, lineNumber: index + 1 }))
-    .filter(({ row }) => row.trim() !== '')
-    .map(({ row, lineNumber }) => {
-      let json: unknown;
-      try {
-        json = JSON.parse(row);
-      } catch {
-        throw new Error(`Line ${lineNumber} is not valid JSON`);
-      }
-      const parsed = caseSchema.safeParse(json);
-      if (parsed.success) return parsed.data;
-      const fields = parsed.error.issues.map((issue) => issue.path.join('.')).join(', ');
-      throw new Error(`Line ${lineNumber} has a problem in: ${fields}`);
-    });
-  if (new Set(cases.map(({ id }) => id)).size !== cases.length) throw new Error('A case ID is repeated');
+export interface SetBFile {
+  readonly cases: readonly SetBCase[];
+  readonly problems: readonly string[];
+}
+
+/**
+ * Reads the whole file and finds every problem in it. A problem names the line and field only, never
+ * a value, because the file may be the held-out set.
+ */
+export function readSetB(jsonl: string): SetBFile {
+  const cases: SetBCase[] = [];
+  const problems: string[] = [];
+  const ids = new Set<string>();
+  for (const [index, row] of jsonl.split(/\r?\n/).entries()) {
+    if (row.trim() === '') continue;
+    const line = `Line ${index + 1}`;
+    let json: unknown;
+    try {
+      json = JSON.parse(row);
+    } catch {
+      problems.push(`${line}: not valid JSON`);
+      continue;
+    }
+    const { success, data, error } = caseSchema.safeParse(json);
+    if (!success) problems.push(...new Set(error.issues.map((issue) => `${line}: ${describeField(issue)}`)));
+    else cases.push(data);
+    // Checked even when another field is wrong, so one check finds everything.
+    const id = z.object({ id: z.string() }).safeParse(json).data?.id;
+    if (id !== undefined && ids.has(id)) problems.push(`${line}: id (repeated)`);
+    if (id !== undefined) ids.add(id);
+  }
+  if (cases.length === 0 && problems.length === 0) problems.push('The file has no emails');
+  return { cases, problems };
+}
+
+/** The path holds only field names from the schema and list positions. An unknown field's own name could be anything, so it is not repeated. */
+function describeField({ path, code }: z.core.$ZodIssue): string {
+  const field = path.map((part) => (typeof part === 'number' ? `[${part}]` : `.${String(part)}`)).join('').replace(/^\./, '');
+  if (code === 'unrecognized_keys') return field === '' ? 'unknown field' : `${field} (unknown field)`;
+  return field === '' ? 'not an object' : field;
+}
+
+/** The cases, or an error with every problem. */
+export function parseSetB(jsonl: string): readonly SetBCase[] {
+  const { cases, problems } = readSetB(jsonl);
+  if (problems.length > 0) throw new Error(problems.join('\n'));
   return cases;
+}
+
+/** What --check prints. */
+export function checkReport(name: string, jsonl: string): { readonly isValid: boolean; readonly text: string } {
+  const { cases, problems } = readSetB(jsonl);
+  if (problems.length === 0) return { isValid: true, text: `${name}.jsonl: no problems in ${cases.length} emails` };
+  return { isValid: false, text: [`${name}.jsonl: problems found (${problems.length})`, ...problems].join('\n') };
 }
 
 export interface SetBChoice {
@@ -60,14 +94,19 @@ export interface SetBChoice {
   readonly cache: 'dev' | 'heldout';
   /** Private sets print and save totals only. Case details go to a git-ignored folder. */
   readonly isPrivate: boolean;
+  /** Only validates the file. No LLM is called and nothing is saved. */
+  readonly isCheck: boolean;
 }
 
 /** Dev is the default. The held-out set needs its own flag, so it cannot run by accident. */
 export function chooseSet(args: readonly string[]): SetBChoice {
-  const [flag, ...rest] = args;
-  if (rest.length > 0) throw new Error('Use one option at most: --extra or --heldout');
-  if (flag === undefined) return { name: 'dev', cache: 'dev', isPrivate: false };
-  if (flag === '--extra') return { name: 'dev-extra', cache: 'dev', isPrivate: false };
-  if (flag === '--heldout') return { name: 'heldout', cache: 'heldout', isPrivate: true };
-  throw new Error(`Unknown option ${flag}. Use --extra or --heldout`);
+  // Unknown and repeated options are refused, so a misspelt --check can never start a real run.
+  const unknown = args.find((arg) => !['--check', '--extra', '--heldout'].includes(arg));
+  if (unknown !== undefined) throw new Error(`Unknown option ${unknown}. Use --extra or --heldout, and --check to validate only`);
+  if (new Set(args).size !== args.length) throw new Error('An option is repeated');
+  if (args.includes('--extra') && args.includes('--heldout')) throw new Error('Use --extra or --heldout, not both');
+  const isCheck = args.includes('--check');
+  if (args.includes('--heldout')) return { name: 'heldout', cache: 'heldout', isPrivate: true, isCheck };
+  if (args.includes('--extra')) return { name: 'dev-extra', cache: 'dev', isPrivate: false, isCheck };
+  return { name: 'dev', cache: 'dev', isPrivate: false, isCheck };
 }
