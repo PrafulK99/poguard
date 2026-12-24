@@ -27,12 +27,23 @@ The LLM reads because supplier emails are messy. Code decides because rules must
 | Set B dev, same replies after code fixes | As above | [17/20](evals/results/set-b-dev-extraction-1-rescored.json) |
 | Set B dev, latest prompt (`extraction-3`) | As above | [17/20](evals/results/set-b-dev-extraction-3.json) |
 | Set B dev-extra, latest prompt | 6 extra emails, mostly "as per PO" | [6/6](evals/results/set-b-dev-extra-extraction-3.json) |
-| Set B held-out | Unseen emails | Pending |
+| **Set B held-out, first and only run** | 12 unseen emails | [10/12](evals/results/set-b-heldout.json) |
 
 - **60/60 is not accuracy on unseen orders.** I worked out the rules from the same labels. The baseline saw only the written rules, which do not settle the 4 cases it missed.
 - **17/20 and 6/6 are not unseen scores either.** I made the fixes after seeing emails in both sets fail.
 - **The gain came from code checks, not prompt changes.** The first run's replies score the same 17/20 and 6/6 with today's code.
 - Both Set A safety cases passed, for POGuard and for the baseline. They are scored separately from the 60.
+
+### Held-out result
+
+POGuard read 10 of 12 unseen emails with every value correct, in the first and only run. It invented 0 values, caught 2/2 risky emails and wrongly flagged 0/10 harmless ones.
+
+Two emails failed:
+
+- **H09:** it read "motor" instead of "motor 7.5hp". It still caught that the supplier offered a different item, so the order goes to a buyer.
+- **H10:** "order confirm hai" was not accepted as confirming the whole order. That is safe, but too strict. The code patterns also missed the bank change, which was in Hinglish. The LLM caught it.
+
+This is a small test: 12 short emails, with only one price and no PO numbers. The emails have now been used, so any later prompt change needs new test emails.
 
 ## What failed and what I changed
 
@@ -48,7 +59,7 @@ I also changed the prompt twice. A run of the second version stopped at the dail
 
 - **Built:** rules engine, extraction, safety check, an API that takes one email to a saved decision, and a web app.
 - **No live LLM by default:** the API uses stored replies for the sample emails and sends any other email to review. `LLM_PROVIDER=groq` in `.env` connects Groq, but I have not tried it with a real call yet.
-- **Next:** the held-out run, contract search and a live demo.
+- **Next:** contract search and a live demo.
 
 Built with Claude Code. I made the product and rule decisions and wrote the final test emails.
 

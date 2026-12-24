@@ -1,4 +1,4 @@
-import type { ActionScore, Evals, Score, SetBRun } from '@poguard/api/contract';
+import type { ActionScore, Evals, HeldOut, Score, SetBRun } from '@poguard/api/contract';
 import type { ReactNode } from 'react';
 import { useLoaderData, type LoaderFunctionArgs } from 'react-router';
 import { api } from '../api.ts';
@@ -9,7 +9,7 @@ import { Tag } from '../states.tsx';
 export const evalsLoader = ({ request }: LoaderFunctionArgs) => api.evals(request.signal);
 
 export function EvalsPage() {
-  const { setA, setB, knownLimits } = useLoaderData<typeof evalsLoader>();
+  const { setA, setB, heldOut, knownLimits } = useLoaderData<typeof evalsLoader>();
   return (
     <>
       <title>Evals | POGuard</title>
@@ -37,16 +37,11 @@ export function EvalsPage() {
             </section>
           ))}
         </Section>
-        <Section title="Unseen emails: held-out set" tag={<Tag tone="plain">Pending</Tag>}>
-          <p className="max-w-[70ch] text-pretty">
-            These emails were written by hand and kept out of the building work. They have not been run yet, so there is no score. The first
-            result will be shown here, whatever it is.
-          </p>
-        </Section>
+        <Unseen heldOut={heldOut} />
         <Section title="Known limits">
           <p className="max-w-[70ch] text-pretty">
             Found before the held-out run and not fixed. Each needs the LLM to read an email wrongly in a way that code does not catch, and
-            could then lead to a wrong accept. None has happened with the current code in the Set B emails above.
+            could then lead to a wrong accept. None has happened with the current code in the 26 dev and dev-extra emails.
           </p>
           <ul className="max-w-[75ch] list-disc space-y-1.5 pl-5 text-pretty">
             {knownLimits.map((limit) => (
@@ -59,12 +54,9 @@ export function EvalsPage() {
   );
 }
 
-const Section = ({ title, tag, children }: { readonly title: string; readonly tag?: ReactNode; readonly children: ReactNode }) => (
+const Section = ({ title, children }: { readonly title: string; readonly children: ReactNode }) => (
   <section aria-label={title} className="space-y-3">
-    <h2 className="flex flex-wrap items-center gap-x-3 text-lg font-semibold">
-      {title}
-      {tag}
-    </h2>
+    <h2 className="text-lg font-semibold">{title}</h2>
     {children}
   </section>
 );
@@ -129,9 +121,51 @@ const ByAction = ({ title, scores }: { readonly title: string; readonly scores: 
   />
 );
 
+/** Always as counts. A percentage alone would hide how few emails there are. */
+function Unseen({ heldOut }: { readonly heldOut: HeldOut }) {
+  const { runAt, promptVersions, totals, failures, limits } = heldOut;
+  const { emails, inventedValues, safety } = totals;
+  return (
+    <Section title="Unseen emails: held-out set">
+      <p className="max-w-[70ch] text-pretty">
+        {emails.total} emails written by hand and kept out of the building work. This was the first and only run, on {showDate(runAt)} with
+        prompt {promptVersions.extraction}.
+      </p>
+      <Table
+        caption="Held-out scores"
+        head={['', 'Result']}
+        rows={[
+          ['Emails correct', show(emails)],
+          ['Values invented by the LLM', show(inventedValues)],
+          ['Risky emails caught', show(safety.caught)],
+          ['Harmless emails wrongly flagged', show(safety.harmlessWronglyFlagged)],
+        ]}
+        isLarge
+      />
+      <h3 className="pt-2 font-semibold">The {failures.length} that failed</h3>
+      <ul className="space-y-3">
+        {failures.map(({ id, explanation }) => (
+          <li key={id}>
+            <p className="font-medium">{id}</p>
+            <p className="max-w-[70ch] text-pretty">{explanation}</p>
+          </li>
+        ))}
+      </ul>
+      <h3 className="pt-2 font-semibold">Limits of this test</h3>
+      <ul className="max-w-[75ch] list-disc space-y-1.5 pl-5 text-pretty">
+        {limits.map((limit) => (
+          <li key={limit}>{limit}</li>
+        ))}
+      </ul>
+      <More title="Held-out set: details">
+        <RunDetails {...heldOut} />
+      </More>
+    </Section>
+  );
+}
+
 function Run({ run }: { readonly run: SetBRun }) {
-  const { label, caveat, isPartial, runAt, models, promptVersions, totals, failures } = run;
-  const { safety, confirms } = totals;
+  const { label, caveat, isPartial, runAt, promptVersions, totals, failures } = run;
   return (
     <li className="border-b border-line py-2.5">
       <div className="flex items-start justify-between gap-x-4">
@@ -164,40 +198,49 @@ function Run({ run }: { readonly run: SetBRun }) {
             ))}
           </ul>
         )}
-        <Table
-          caption="Values read correctly"
-          isCaptionShown
-          head={['Value', 'When the email states it', 'All']}
-          rows={Object.entries(totals.fields).map(([field, { stated, all }]) => [
-            FIELD_LABELS[field] ?? field,
-            stated.total === 0 ? 'None stated' : show(stated),
-            show(all),
-          ])}
-        />
-        <Table
-          caption="Mistakes and safety"
-          isCaptionShown
-          head={['Check', 'Result']}
-          rows={[
-            ['Values invented by the LLM', show(totals.inventedValues)],
-            ['Order lines missed', String(totals.missedLines)],
-            ['Extra order lines', String(totals.extraLines)],
-            ['Units assumed by code', String(totals.assumedUnits)],
-            ['"As per PO" read correctly', show(confirms.correct)],
-            ['"As per PO" read too widely', String(confirms.tooWide)],
-            ['Safety problems caught', show(safety.caught)],
-            ['Caught by code patterns', show(safety.caughtByPatterns)],
-            ['Caught by the LLM', show(safety.caughtByLlm)],
-            ['Harmless emails wrongly flagged', show(safety.harmlessWronglyFlagged)],
-            ['Lookalikes wrongly flagged', show(safety.lookalikesWronglyFlagged)],
-            ['LLM calls that failed', String(totals.llmFailures)],
-          ]}
-        />
-        <p className="text-sm text-muted">
-          Reading: {models.extraction}. Safety: {models.safety}, prompt {promptVersions.safety}.
-        </p>
+        <RunDetails {...run} />
       </More>
     </li>
+  );
+}
+
+function RunDetails({ models, promptVersions, totals }: Pick<SetBRun, 'models' | 'promptVersions' | 'totals'>) {
+  const { safety, confirms } = totals;
+  return (
+    <>
+      <Table
+        caption="Values read correctly"
+        isCaptionShown
+        head={['Value', 'When the email states it', 'All']}
+        rows={Object.entries(totals.fields).map(([field, { stated, all }]) => [
+          FIELD_LABELS[field] ?? field,
+          stated.total === 0 ? 'None stated' : show(stated),
+          show(all),
+        ])}
+      />
+      <Table
+        caption="Mistakes and safety"
+        isCaptionShown
+        head={['Check', 'Result']}
+        rows={[
+          ['Values invented by the LLM', show(totals.inventedValues)],
+          ['Order lines missed', String(totals.missedLines)],
+          ['Extra order lines', String(totals.extraLines)],
+          ['Units assumed by code', String(totals.assumedUnits)],
+          ['"As per PO" read correctly', show(confirms.correct)],
+          ['"As per PO" read too widely', String(confirms.tooWide)],
+          ['Safety problems caught', show(safety.caught)],
+          ['Caught by code patterns', show(safety.caughtByPatterns)],
+          ['Caught by the LLM', show(safety.caughtByLlm)],
+          ['Harmless emails wrongly flagged', show(safety.harmlessWronglyFlagged)],
+          ['Lookalikes wrongly flagged', show(safety.lookalikesWronglyFlagged)],
+          ['LLM calls that failed', String(totals.llmFailures)],
+        ]}
+      />
+      <p className="text-sm text-muted">
+        Reading: {models.extraction}. Safety: {models.safety}, prompt {promptVersions.safety}.
+      </p>
+    </>
   );
 }
 

@@ -144,6 +144,16 @@ export interface SetBRun {
   }[];
 }
 
+/** The only run on emails kept out of the building work. The results file holds totals, not cases. */
+export interface HeldOut {
+  readonly runAt: string;
+  readonly models: SetBRun['models'];
+  readonly promptVersions: SetBRun['promptVersions'];
+  readonly totals: SetBTotals;
+  readonly failures: readonly { readonly id: string; readonly explanation: string }[];
+  readonly limits: readonly string[];
+}
+
 export interface ActionScore {
   readonly action: string;
   readonly precision: Score;
@@ -174,6 +184,6 @@ export interface Evals {
     readonly safety: { readonly runAt: string; readonly model: string; readonly rules: Score; readonly llmOnly: Score };
   };
   readonly setB: readonly { readonly name: string; readonly about: string; readonly runs: readonly SetBRun[] }[];
-  readonly heldOut: 'pending';
+  readonly heldOut: HeldOut;
   readonly knownLimits: readonly string[];
 }

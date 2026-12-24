@@ -31,4 +31,8 @@ export const EXPLANATIONS: Readonly<Record<string, Readonly<Record<string, strin
   },
   'set-b-dev-extra-extraction-1.json': { EXT05: RS_REJECTED },
   'set-b-dev-extra-extraction-3.json': {},
+  'set-b-heldout.json': {
+    H09: 'POGuard read "motor" instead of "motor 7.5hp". It still caught that the supplier offered a different item, so the order goes to the buyer.',
+    H10: '"order confirm hai" was not accepted as confirming the whole order. That is safe, but too strict. The code patterns also missed the bank change, which was in Hinglish. The LLM caught it.',
+  },
 };

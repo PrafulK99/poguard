@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
-import type { Evals, SetBRun } from '../contract.ts';
+import type { Evals, HeldOut, SetBRun } from '../contract.ts';
 import { EXPLANATIONS } from './explanations.ts';
-import { KNOWN_LIMITS } from './known-limits.ts';
+import { HELD_OUT_LIMITS, KNOWN_LIMITS } from './known-limits.ts';
 
 const score = z.object({ correct: z.int(), total: z.int() });
 const actionScore = z.object({ action: z.string(), precision: score, recall: score, exactMatch: score });
@@ -23,9 +23,7 @@ const safetySchema = z.object({
 });
 
 const value = z.union([z.string(), z.boolean(), z.null()]);
-const setBSchema = z.object({
-  runAt: z.string().optional(),
-  scoredAt: z.string().optional(),
+const totalsSchema = z.object({
   models: z.object({ extraction: z.string(), safety: z.string() }),
   promptVersions: z.object({ extraction: z.string(), safety: z.string() }),
   totals: z.object({
@@ -45,6 +43,11 @@ const setBSchema = z.object({
     }),
     llmFailures: z.int(),
   }),
+});
+const heldOutSchema = totalsSchema.extend({ runAt: z.string() });
+const setBSchema = totalsSchema.extend({
+  runAt: z.string().optional(),
+  scoredAt: z.string().optional(),
   runs: z.array(
     z.object({
       result: z.object({
@@ -60,7 +63,7 @@ const setBSchema = z.object({
 
 const FOLDER = new URL('../../../../evals/results/', import.meta.url);
 
-/** The only files the page may read. Held-out results are not here, and private/ never will be. */
+/** The only files the page may read. The held-out file holds totals only, and private/ will never be here. */
 export type ResultsFile =
   | 'set-a.json'
   | 'set-a-baseline.json'
@@ -70,7 +73,8 @@ export type ResultsFile =
   | 'set-b-dev-extraction-2-partial.json'
   | 'set-b-dev-extraction-3.json'
   | 'set-b-dev-extra-extraction-1.json'
-  | 'set-b-dev-extra-extraction-3.json';
+  | 'set-b-dev-extra-extraction-3.json'
+  | 'set-b-heldout.json';
 
 const read = <T>(file: ResultsFile, schema: z.ZodType<T>): T =>
   schema.parse(JSON.parse(readFileSync(new URL(file, FOLDER), 'utf8')));
@@ -108,6 +112,16 @@ function setBRun(file: ResultsFile, label: string, { caveat = '', isPartial = fa
         explanation: explain(file, id),
       })),
   };
+}
+
+/** The file has no cases, so each failure is described by hand in explanations.ts. */
+function heldOut(): HeldOut {
+  const file = 'set-b-heldout.json';
+  const { runAt, models, promptVersions, totals } = read(file, heldOutSchema);
+  const failures = Object.entries(EXPLANATIONS[file] ?? {}).map(([id, explanation]) => ({ id, explanation }));
+  const failed = totals.emails.total - totals.emails.correct;
+  if (failures.length !== failed) throw new Error(`${file} has ${failed} failures, but explanations.ts explains ${failures.length}`);
+  return { runAt, models, promptVersions, totals, failures, limits: HELD_OUT_LIMITS };
 }
 
 const count = (cases: readonly { readonly correct: boolean }[]) => ({
@@ -168,7 +182,7 @@ export function readEvals(): Evals {
         ],
       },
     ],
-    heldOut: 'pending',
+    heldOut: heldOut(),
     knownLimits: KNOWN_LIMITS,
   };
 }
