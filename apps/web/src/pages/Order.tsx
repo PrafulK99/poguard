@@ -1,9 +1,10 @@
 import type { MessageDetail } from '@poguard/api/contract';
+import type { EmailReasonCode } from '@poguard/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLoaderData, type LoaderFunctionArgs } from 'react-router';
 import { api } from '../api.ts';
 import { showDate, showMoment } from '../format.ts';
-import { EMAIL_REASON_LABELS, SAFETY_LABELS } from '../labels.ts';
+import { EMAIL_REASON_LABELS, LIVE_PROBLEM_LABELS, SAFETY_LABELS } from '../labels.ts';
 import { Decision, SavedDecision } from '../order/Decision.tsx';
 import { EmailText } from '../order/EmailText.tsx';
 import { LineCard, type Look } from '../order/LineCard.tsx';
@@ -120,7 +121,13 @@ const allQuotes = (message: MessageDetail) => [
 function Problems({ message }: { readonly message: MessageDetail }) {
   const isWholeEmail = message.reasons.length > 0 || !message.finished;
   const problems = isWholeEmail ? [] : problemsOf(message);
-  const reasons = message.reasons.filter(({ code }) => code !== 'SAFETY_FLAG' || message.safetyActions.length === 0);
+  const { liveProblem } = message;
+  // One message says why the LLM did not answer, instead of one for each thing it did not do.
+  const has = (reason: EmailReasonCode) => message.reasons.some(({ code }) => code === reason);
+  const missing = has('EXTRACTION_FAILED') ? 'EXTRACTION_FAILED' : 'SAFETY_CHECK_FAILED';
+  const reasons = message.reasons.filter(({ code }) =>
+    code === 'SAFETY_FLAG' ? message.safetyActions.length === 0 : liveProblem === null || (code !== 'EXTRACTION_FAILED' && code !== 'SAFETY_CHECK_FAILED'),
+  );
   return (
     <div className="mt-3 space-y-2 empty:hidden">
       {problems.length > 0 && (
@@ -139,6 +146,13 @@ function Problems({ message }: { readonly message: MessageDetail }) {
       {!message.finished && (
         <Notice tone="amber" title="Processing stopped before a decision">
           Nothing was checked. Read the email yourself and choose what to do.
+        </Notice>
+      )}
+      {liveProblem && (
+        <Notice tone="amber" title={EMAIL_REASON_LABELS[missing]}>
+          {`${LIVE_PROBLEM_LABELS[liveProblem]} Read this email yourself. ${
+            has('SAFETY_CHECK_FAILED') ? 'POGuard looked only for the safety problems that code can find.' : 'The safety check did finish.'
+          }`}
         </Notice>
       )}
       {reasons.map(({ code, message: text }) => (
@@ -169,14 +183,22 @@ const Notice = ({ tone, title, children }: { readonly tone: 'red' | 'amber'; rea
   </div>
 );
 
-function HowDecided({ message: { log } }: { readonly message: MessageDetail }) {
+function HowDecided({ message: { log, reasons } }: { readonly message: MessageDetail }) {
   if (log === null) return null;
   const isStored = log.llmProvider === 'fake';
+  const isSafetyReadMissing = reasons.some(({ code }) => code === 'SAFETY_CHECK_FAILED');
   const items = [
     ['Decided on', showMoment(log.decidedAt)],
     ['Decided by', `Code, with rules version ${log.rulesVersion}. The LLM only reads the email.`],
-    ['Email read by', isStored ? 'A stored sample answer. No live LLM is connected.' : `${log.extraction.model}, prompt ${log.extraction.promptVersion}`],
-    ['Safety check', isStored ? 'Code patterns, and a stored sample answer' : `Code patterns, and ${log.safety.model}, prompt ${log.safety.promptVersion}`],
+    [
+      'Email read by',
+      log.extraction.status !== 'ok'
+        ? 'Nothing. No usable answer from an LLM.'
+        : isStored
+          ? 'A stored sample answer, not a live LLM'
+          : `${log.extraction.model}, prompt ${log.extraction.promptVersion}`,
+    ],
+    ['Safety check', isSafetyReadMissing ? 'Code patterns only' : isStored ? 'Code patterns, and a stored sample answer' : `Code patterns, and ${log.safety.model}, prompt ${log.safety.promptVersion}`],
   ];
   return (
     <details className="border-t border-line pt-3 text-sm">

@@ -31,7 +31,7 @@ async function save(visitorId: string | null, age: number): Promise<string> {
       extraction: {
         create: {
           status: 'ok',
-          safety: {},
+          safety: { evidence: [], llm: { status: 'ok' } },
           llmCalls: [],
           extractionModel: 'x',
           extractionPrompt: 'x',
@@ -105,6 +105,42 @@ describe('the cleanup', () => {
     await deleteExpiredVisitorData(app.db);
     const body = { kind: 'OVERRIDE', reason: 'x', lines: [{ lineNo: 1, actions: ['ACCEPT'] }] };
     expect((await app.call('POST', `/messages/${id}/review`, { visitor, body })).status).toBe(404);
+  });
+});
+
+describe('before a late cleanup runs', () => {
+  const cleanupStatus = async () => ((await app.call('GET', '/status')).body as { cleanup: string }).cleanup;
+
+  it('already hides visitor data older than 24 hours', async () => {
+    const visitor = randomUUID();
+    const [oldTry, recentTry] = [await save(visitor, OLD), await save(visitor, RECENT)];
+    const all = ((await app.call('GET', '/messages', { visitor })).body as { messages: { id: string }[] }).messages.map(({ id }) => id);
+    expect(all).toContain(recentTry);
+    expect(all).not.toContain(oldTry);
+    expect((await app.call('GET', `/messages/${oldTry}`, { visitor })).status).toBe(404);
+  });
+
+  it('hides an old review of a sample, and a new one can take its place', async () => {
+    const visitor = randomUUID();
+    const sample = await save(null, 30 * DAY);
+    await review(sample, visitor, OLD);
+    expect(await app.ids('done', visitor)).not.toContain(sample);
+    expect(await app.ids('needs_you', visitor)).toContain(sample);
+    const body = { kind: 'OVERRIDE', reason: 'again', lines: [{ lineNo: 1, actions: ['ACCEPT'] }] };
+    const path = `/messages/${sample}/review`;
+    expect(await app.call('POST', path, { visitor, body })).toMatchObject({ status: 200, body: { review: { reason: 'again' } } });
+    expect((await app.call('POST', path, { visitor, body })).status).toBe(409);
+  });
+
+  it('says so once visitor data is hours too old', async () => {
+    await deleteExpiredVisitorData(app.db);
+    expect(await cleanupStatus()).toBe('ok');
+    await save(randomUUID(), DAY + 60 * MINUTE);
+    expect(await cleanupStatus()).toBe('ok');
+    await save(randomUUID(), DAY + 121 * MINUTE);
+    expect(await cleanupStatus()).toBe('late');
+    await deleteExpiredVisitorData(app.db);
+    expect(await cleanupStatus()).toBe('ok');
   });
 });
 

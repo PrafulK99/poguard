@@ -58,8 +58,9 @@ I also changed the prompt twice. A run of the second version stopped at the dail
 ## Status
 
 - **Built:** rules engine, extraction, safety check, an API that takes one email to a saved decision, and a web app.
-- **No live LLM by default:** the API uses stored replies for the sample emails and sends any other email to review. `LLM_PROVIDER=groq` in `.env` connects Groq, but I have not tried it with a real call yet.
-- **Next:** contract search and a live demo.
+- **Ready to launch, not online yet:** limits for visitors, a 24-hour cleanup and the hosting setup are built and tested on my computer. The steps are in the [launch guide](docs/LAUNCH.md).
+- **No live LLM by default:** the API uses stored replies for the sample emails and sends any other email to review. `LLM_PROVIDER=groq` in `.env` connects Groq for other emails, but I have not tried it with a real call yet.
+- **Planned next:** contract search (Phase 5).
 
 Built with Claude Code. I made the product and rule decisions and wrote the final test emails.
 
@@ -108,10 +109,17 @@ Open `http://localhost:5173`:
 
 `pnpm test:browser` tests the app in Microsoft Edge at desktop and phone size. It also empties the test database, so do not run it beside `pnpm test:api`.
 
+## Put it online
+
+The [launch guide](docs/LAUNCH.md) goes through every step on free plans: the web app on Vercel, the API on Render and Postgres on Supabase or Neon. `pnpm check:site <address>` then checks the live site.
+
+- **Limits:** each visitor gets 5 live tries in 24 hours, each internet address 15, and everyone together 40. Addresses are saved only as keyed codes and deleted after 24 hours.
+- **When the live LLM is unavailable**, the page says why and the email goes to review. The examples always work.
+
 ## Data and credit
 
 All data is synthetic. Set A is the [Procurement agent eval set](https://www.heizen.work/lab/procurement-agent-eval-set) by Heizen, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). POGuard is an independent project, not affiliated with Heizen.
 
 The Set B dev emails were AI-assisted. I wrote the 12 held-out emails by hand. A few dev labels were corrected during development, with reasons in [docs/DECISIONS.md](docs/DECISIONS.md). One held-out label was also corrected, before any held-out run.
 
-More detail: [PRD](PRD.md), [rules](docs/RULES.md), [decisions](docs/DECISIONS.md) and [results](evals/results).
+More detail: [PRD](PRD.md), [rules](docs/RULES.md), [decisions](docs/DECISIONS.md), [launch guide](docs/LAUNCH.md) and [results](evals/results).

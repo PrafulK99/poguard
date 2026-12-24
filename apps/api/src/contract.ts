@@ -50,6 +50,17 @@ export interface Review {
   readonly createdAt: string;
 }
 
+/** Why the live LLM did not read an email. */
+export type LiveProblem = 'not_connected' | 'daily_limit' | 'busy' | 'timeout' | 'unavailable';
+
+export interface SiteStatus {
+  /** "late" when visitor data is still there hours after it should have been deleted. */
+  readonly cleanup: 'ok' | 'late';
+  readonly liveLlm: boolean;
+  /** The caller's own address as the API sees it. Limits are counted by it. */
+  readonly yourAddress: string | null;
+}
+
 export interface MessageDetail extends MessageSummary {
   readonly text: string;
   readonly hasLaterReply: boolean;
@@ -58,6 +69,7 @@ export interface MessageDetail extends MessageSummary {
   readonly notes: readonly OrderNote[];
   readonly unmatched: readonly CheckedLine[];
   readonly review: Review | null;
+  readonly liveProblem: LiveProblem | null;
   readonly log: {
     readonly decidedAt: string;
     readonly latencyMs: number;
@@ -88,6 +100,8 @@ export interface SamplePurchaseOrders {
   readonly demoDate: string;
   /** False when only the examples can be read, because no live LLM is connected. */
   readonly liveLlm: boolean;
+  /** In 24 hours. The examples do not count. */
+  readonly liveTriesPerVisitor: number;
   readonly purchaseOrders: readonly {
     readonly number: string;
     readonly supplier: string;

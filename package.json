@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@10.13.1",
   "engines": {
-    "node": ">=22.18"
+    "node": ">=22.18 <27"
   },
   "scripts": {
     "typecheck": "pnpm -r --parallel typecheck",
@@ -14,6 +14,8 @@
     "db:migrate": "pnpm --filter @poguard/api migrate",
     "db:seed": "pnpm --filter @poguard/api seed",
     "db:cleanup": "pnpm --filter @poguard/api cleanup",
+    "release:api": "pnpm --filter @poguard/api release",
+    "check:site": "node apps/api/scripts/check-site.ts",
     "api": "pnpm --filter @poguard/api start",
     "web": "pnpm --filter @poguard/web dev",
     "eval:a": "node evals/src/run-set-a.ts",

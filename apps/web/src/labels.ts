@@ -1,4 +1,4 @@
-import type { Filter, SafetyAction } from '@poguard/api/contract';
+import type { Filter, LiveProblem, SafetyAction } from '@poguard/api/contract';
 import type { EmailReasonCode, LineReasonCode, OrderAction, RuleId } from '@poguard/core';
 
 /** Plain words for every code. A code without a label does not compile. */
@@ -51,6 +51,15 @@ export const EMAIL_REASON_LABELS: Readonly<Record<EmailReasonCode, string>> = {
   LISTED_LINE_NOT_MATCHED: 'Confirms a line that is not on the PO',
   ITEM_NOT_MATCHED: 'Names an item that is not on the PO',
   SUBSTITUTION_NOT_PLACED: 'Offers another item, but for no clear line',
+};
+
+/** Why the live LLM did not read an email, and what the visitor can do about it. */
+export const LIVE_PROBLEM_LABELS: Readonly<Record<LiveProblem, string>> = {
+  not_connected: 'No live LLM is connected here, so only the examples can be read.',
+  daily_limit: 'The live LLM is used up for today. Try your own text again tomorrow. The examples still work.',
+  busy: 'The live LLM is busy. Try again in a minute. The examples still work.',
+  timeout: 'The live LLM did not answer within 20 seconds. Try again in a minute. The examples still work.',
+  unavailable: 'The live LLM is not available at the moment. The examples still work.',
 };
 
 export const LINE_REASON_LABELS: Readonly<Record<LineReasonCode, string>> = {

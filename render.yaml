@@ -1,0 +1,37 @@
+# The API on Render's free plan. docs/LAUNCH.md explains every step.
+services:
+  - type: web
+    name: poguard-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    # Builds, then updates the database, then adds missing sample data. If any step fails, the old version stays live.
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm release:api
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/**
+        - data/**
+        - evals/results/**
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - tsconfig.base.json
+        - render.yaml
+    envVars:
+      # Render makes these two up. PROXY_SECRET must be copied to Vercel.
+      - key: PROXY_SECRET
+        generateValue: true
+      - key: IP_HASH_KEY
+        generateValue: true
+      # Render asks for these once, and never overwrites them later.
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_CA_CERT
+        sync: false
+      - key: LLM_PROVIDER
+        sync: false

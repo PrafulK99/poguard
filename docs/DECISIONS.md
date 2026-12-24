@@ -2,7 +2,7 @@
 
 **Decided by:** Praful Kharpuriye, 23 Dec 2026
 
-These are POGuard's own product decisions, **not Heizen's rules**. They answer the questions that `RULES.md` section 8 left open because the Heizen data does not settle them, plus questions D1 to D21, which came up later. Section 3 holds the rule for smaller edge cases and the choices made under it. Do not present them as part of the eval set.
+These are POGuard's own product decisions, **not Heizen's rules**. They answer the questions that `RULES.md` section 8 left open because the Heizen data does not settle them, plus questions D1 to D22, which came up later. Section 3 holds the rule for smaller edge cases and the choices made under it. Do not present them as part of the eval set.
 
 `RULES.md` stays the record of what the data shows. Where it marks a point **Open**, this file gives the answer.
 
@@ -42,7 +42,8 @@ These are POGuard's own product decisions, **not Heizen's rules**. They answer t
 | D18 | A visitor picks a PO, and the email names none | Use the picked PO and show a note. This can lead to `ACCEPT`. It does not apply if the text may name an order that the LLM missed (E23), or to an email that no visitor filed | None. Set A has no emails |
 | D19 | The day a visitor's email arrives | Always 23 Dec 2026, the demo date. The API returns it, so the web app can show it | None. As D18 |
 | D20 | Who sees what | An anonymous session cookie identifies each visitor. They see the shared samples, their own emails and their own reviews, and nobody else's | None. Not part of the rules |
-| D21 | Deleting data | Visitor emails and reviews older than 24 hours can be deleted, by one cleanup function only. The shared samples and their logs can never be deleted | None. As D20 |
+| D21 | Deleting data | Visitor emails, reviews and usage counts older than 24 hours can be deleted, by one cleanup function only. The shared samples and their logs can never be deleted | None. As D20 |
+| D22 | Limits for visitors | Live LLM tries in 24 hours: 5 per visitor session, 15 per IP and 40 for everyone. People in one office share an IP, so 5 per IP would block a whole team. The examples never count | None. As D20 |
 
 **Checked against the data:** with these decisions, the rules still give the expected action set in all 60 order cases. The 2 safety cases could not be tested the same way, because they need the Phase 2 safety check.
 
@@ -186,6 +187,12 @@ These were chosen under that rule, not decided one by one. None affects a Set A 
 | E35 | The buyer keeps a line open | It counts as their one review of the email. The order moves to "Decided" but is labelled "Kept open", never accepted |
 | E36 | A draft reply for an order that is not fully accepted | It says that we cannot accept yet, and asks about each problem. It uses PO item names and checked values, never the supplier's wording |
 | E37 | The email asks for new bank details | The draft always refuses, even if the buyer accepts every line |
+| E38 | A live try that Groq does not answer | It still counts, because the request was sent. The email goes to review, and the page says why |
+| E39 | A visitor's IP is not known | All such visitors share one limit of 15, so hiding an IP never gives more tries |
+| E40 | A home or office with IPv6 | The whole /64 network counts as one IP, because one computer can use many addresses in it |
+| E41 | The limits cannot be read or saved | The request fails. Nothing is saved and no LLM is called |
+| E42 | An example with one character changed | It is the visitor's own text, so it uses a live try |
+| E43 | An expired review that the cleanup has not deleted yet | It is hidden. If the visitor reviews that sample again, the cleanup runs first and the new review is saved |
 
 `lines` holds each line as the email names it, such as `"1"` or `"A-1"`. Code matches it to a PO line number or item, so the LLM never picks the PO line.
 
@@ -252,13 +259,9 @@ Found before the freeze and left unfixed. Each needs the LLM to read the email w
 - **The mark does not cover every known limit.** It finds wrong copies. It cannot find a misreading where the email stated every value, such as a dispatch date read as a delivery date, or "300 rols" assumed to be `EA`.
 - **The database limits deletes too:** a row can be deleted only during the cleanup, and only if it is visitor data older than 24 hours.
 - **Every connection uses UTC.** Prisma's driver assumes it. On a server set to India time, timestamps were saved 5h30 too early, so visitor data would have been deleted after 18.5 hours.
-- **No live LLM by default:** the API answers the seed emails from stored replies. Any other text is treated as an LLM outage and gets `NEEDS_REVIEW`. `LLM_PROVIDER=groq` connects Groq. This has only been tested with a stand-in, never with a real call. The log records which provider answered.
+- **No live LLM by default:** the API answers the seed emails from stored replies. Any other text is treated as an LLM outage and gets `NEEDS_REVIEW`. `LLM_PROVIDER=groq` connects Groq. This has only been tested with a stand-in. The first real call is step 9 of `LAUNCH.md`. The log records which provider answered.
 
-To settle in Phase 6:
-
-- Nothing runs the cleanup yet. Schedule `pnpm db:cleanup`, for example every hour. Until it runs, older data stays.
-- The cookie is sent only within one site. If the web app and the API are on different domains, the web app must pass API requests through its own domain.
-- There is no rate limit or daily cap yet, so do not turn on Groq in public. On the free tier, one request can also wait several minutes when the limit is reached.
+Phase 6 settled the open points: the cleanup schedule, the shared address for the web app and API, and the limits. See section 8.
 
 ## 7. Phase 4 web app
 
@@ -269,4 +272,19 @@ To settle in Phase 6:
 - **Evals page:** it reads a fixed list of files in `evals/results`. Every failure needs an explanation, or the API does not start. The held-out file holds totals only, so its two failures are described by hand. Set C is left out until it exists.
 - **Browser tests** use the Edge that Windows already has, the test database and stored replies. Do not run them beside `pnpm test:api`, because both empty that database.
 
-The web app reaches the API through its own address (`/api`), so the visitor cookie works. Phase 6 needs the same on the live site.
+The web app reaches the API through its own address (`/api`), so the visitor cookie works. The live site does the same through Vercel.
+
+## 8. Phase 6 launch
+
+Built before Phase 5, which is planned next. The steps are in `LAUNCH.md`.
+
+- **The examples never use Groq.** Exact example text always gets its stored reply. Before this, turning Groq on would have sent the examples there too.
+- **Groq stops after 20 seconds.** The frozen client can wait for minutes, so the limit is set from outside, through the timer and network function it accepts. The request itself stays as it was tested.
+- **Why 40 tries a day:** Groq's free plan allows 100 requests a day for each model, and a try normally uses one or two. The project's own evals use the same allowance.
+- **Two limits on saving:** 60 submissions and reviews an hour per session, and 180 per IP, so that nobody can fill the free database.
+- **The IP is the one Vercel saw.** Vercel overwrites the address header and adds a secret. The API refuses requests without the secret, because anyone calling it directly could claim any address.
+- **IPs are never saved,** only a keyed code of them, which the cleanup deletes after 24 hours.
+- **One cleanup function, two schedulers:** `delete_expired_visitor_data()` is called by pg_cron on Supabase, or by a GitHub Action if the database moves to Neon. Pages hide expired visitor data even when the cleanup is late.
+- **Groq's own error texts are not saved,** because they can name the account. Visitors see one of our own reasons, and the server log has the details without the key.
+- **The database connection checks who answers.** A copied address with weaker settings is corrected.
+- **Not proven until the real launch:** a real Groq call, Supabase's pooler and certificate with Prisma, the address header through both hosts, and Render's memory and speed. `pnpm check:site` tests the first three from outside.

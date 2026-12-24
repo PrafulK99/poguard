@@ -2,6 +2,7 @@ import { Controller, Get, Inject } from '@nestjs/common';
 import type { SamplePurchaseOrders } from './contract.ts';
 import { toIsoDate, type Database } from './database.ts';
 import { DEMO_DATE } from './demo-date.ts';
+import { LIMITS } from './limits.ts';
 import type { Llm } from './llm/choose-provider.ts';
 import { readSeedData } from './seed/seed-data.ts';
 import { DATABASE, LLM } from './tokens.ts';
@@ -27,7 +28,8 @@ export class PurchaseOrdersController {
     });
     return {
       demoDate: DEMO_DATE,
-      liveLlm: this.#llm.name === 'groq',
+      liveLlm: this.#llm.live !== null,
+      liveTriesPerVisitor: LIMITS.live.visitor,
       purchaseOrders: rows.map(({ number, supplier, currency, lines }) => ({
         number,
         supplier: supplier.name,

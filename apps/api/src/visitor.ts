@@ -1,11 +1,18 @@
 import { randomUUID } from 'node:crypto';
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { ServerResponse } from 'node:http';
 import { createParamDecorator, type ExecutionContext } from '@nestjs/common';
 import { z } from 'zod';
+import type { ApiRequest } from './proxy.ts';
 
 export const VISITOR_COOKIE = 'poguard_visitor';
 
-type VisitorRequest = IncomingMessage & { visitorId?: string };
+export interface Visitor {
+  readonly id: string;
+  /** Null when it is not known. Used only to count limits, and never saved as it is. */
+  readonly ip: string | null;
+}
+
+type VisitorRequest = ApiRequest & { visitorId?: string };
 
 /**
  * Gives every browser a random ID in a session cookie. It holds nothing about the person. A missing
@@ -35,8 +42,8 @@ function readVisitorId(header = ''): string | undefined {
     .find((id) => id !== undefined);
 }
 
-export const VisitorId = createParamDecorator((_data: unknown, context: ExecutionContext): string => {
-  const { visitorId } = context.switchToHttp().getRequest<VisitorRequest>();
+export const CurrentVisitor = createParamDecorator((_data: unknown, context: ExecutionContext): Visitor => {
+  const { visitorId, visitorIp = null } = context.switchToHttp().getRequest<VisitorRequest>();
   if (visitorId === undefined) throw new Error('identifyVisitor did not run for this route');
-  return visitorId;
+  return { id: visitorId, ip: visitorIp };
 });

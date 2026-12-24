@@ -9,49 +9,55 @@ import {
 import type { Database } from './database.ts';
 import { EvalsController } from './evals/evals.controller.ts';
 import { HealthController } from './health.controller.ts';
+import { Limits } from './limits.ts';
 import type { Llm } from './llm/choose-provider.ts';
 import { Inbox } from './messages/inbox.ts';
 import { MessagesController } from './messages/messages.controller.ts';
 import { Pipeline } from './messages/pipeline.ts';
 import { Reviews } from './messages/reviews.ts';
+import { onlyThroughProxy } from './proxy.ts';
 import { PurchaseOrdersController } from './purchase-orders.controller.ts';
-import { DATABASE, LLM, SECURE_COOKIE } from './tokens.ts';
+import type { Settings } from './settings.ts';
+import { StatusController } from './status.controller.ts';
+import { DATABASE, LLM, SETTINGS } from './tokens.ts';
 import { identifyVisitor } from './visitor.ts';
 
 export interface AppOptions {
   readonly db: Database;
   readonly llm: Llm;
-  /** True wherever the site is served over HTTPS. */
-  readonly secureCookie: boolean;
+  readonly settings: Settings;
 }
 
 @Module({})
 export class AppModule implements NestModule, OnApplicationShutdown {
   readonly #db: Database;
-  readonly #secureCookie: boolean;
+  readonly #settings: Settings;
 
-  constructor(@Inject(DATABASE) db: Database, @Inject(SECURE_COOKIE) secureCookie: boolean) {
+  constructor(@Inject(DATABASE) db: Database, @Inject(SETTINGS) settings: Settings) {
     this.#db = db;
-    this.#secureCookie = secureCookie;
+    this.#settings = settings;
   }
 
-  static with({ db, llm, secureCookie }: AppOptions): DynamicModule {
+  static with({ db, llm, settings }: AppOptions): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, MessagesController, PurchaseOrdersController, EvalsController],
+      controllers: [HealthController, StatusController, MessagesController, PurchaseOrdersController, EvalsController],
       providers: [
         { provide: DATABASE, useValue: db },
         { provide: LLM, useValue: llm },
-        { provide: SECURE_COOKIE, useValue: secureCookie },
+        { provide: SETTINGS, useValue: settings },
         Pipeline,
         Inbox,
         Reviews,
+        Limits,
       ],
     };
   }
 
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(identifyVisitor(this.#secureCookie)).forRoutes(MessagesController);
+    // First and on every address, so nothing answers a request that did not come through the website.
+    consumer.apply(onlyThroughProxy(this.#settings.proxySecret)).forRoutes('{*path}');
+    consumer.apply(identifyVisitor(this.#settings.secureCookie)).forRoutes(MessagesController);
   }
 
   async onApplicationShutdown() {

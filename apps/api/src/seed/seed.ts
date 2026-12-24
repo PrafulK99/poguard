@@ -29,11 +29,12 @@ export async function seed(db: Database): Promise<{ purchaseOrders: number; emai
   }
 
   // Always the stored replies, whatever LLM the API uses. The same pipeline as a live email, one at a time, because the order of replies matters.
-  const pipeline = new Pipeline(db, { name: 'fake', provider: sampleProvider(emails) });
+  const pipeline = new Pipeline(db);
+  const reader = { name: 'fake', provider: sampleProvider(emails) } as const;
   let added = 0;
   for (const { id, poNumber, text, receivedAt } of emails) {
     if ((await db.supplierMessage.count({ where: { sampleId: id } })) > 0) continue;
-    const messageId = await pipeline.receive({ poNumber, text, receivedAt, visitorId: null, sampleId: id });
+    const messageId = await pipeline.receive({ poNumber, text, receivedAt, visitorId: null, sampleId: id }, reader);
     if (messageId === null) throw new Error(`Seed email ${id} names an unknown PO, ${poNumber}`);
     added += 1;
   }

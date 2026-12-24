@@ -68,8 +68,26 @@ describe('Inbox', () => {
     expect(await screen.findByText('PO-2002')).toBeTruthy();
   });
 
+  it('says that the server is waking up after 3 seconds, and stops saying it when the page is there', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let wake = (_answer: Answer) => {};
+      answer = () => new Promise<Answer>((resolve) => (wake = resolve));
+      open('/');
+      await vi.advanceTimersByTimeAsync(2_500);
+      expect(screen.queryByText('The demo server is waking up')).toBeNull();
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect((await screen.findByText('The demo server is waking up')).closest('[role=status]')).toBeTruthy();
+      wake({ body: list([message()]) });
+      expect(await screen.findByText('PO-2002')).toBeTruthy();
+      expect(screen.queryByText('The demo server is waking up')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('hides server details behind a plain message', async () => {
-    answer = () => ({ status: 502, body: { message: 'ECONNREFUSED 10.0.0.1' } });
+    answer = () => ({ status: 500, body: { message: 'ECONNREFUSED 10.0.0.1' } });
     open('/');
     expect((await screen.findByRole('alert')).textContent).toMatch(/The server had a problem/);
     expect(document.body.textContent).not.toContain('ECONNREFUSED');
@@ -230,6 +248,32 @@ describe('Order detail', () => {
     expect(reply.value).toContain(' Mine');
   });
 
+  it.each([
+    ['daily_limit', /used up for today/],
+    ['busy', /busy. Try again in a minute/],
+    ['timeout', /did not answer within 20 seconds/],
+    ['unavailable', /not available at the moment/],
+    ['not_connected', /No live LLM is connected here/],
+  ] as const)('says why the live LLM did not read the email: %s', async (liveProblem, text) => {
+    const reasons = [{ code: 'SAFETY_CHECK_FAILED', message: 'x' }, { code: 'EXTRACTION_FAILED', message: 'y' }] as const;
+    await show(message({ status: 'NEEDS_REVIEW', isOwnTry: true, liveProblem, reasons }));
+    // One clear message, not one for each thing that is missing.
+    expect(screen.getByText('Could not be read automatically')).toBeTruthy();
+    expect(screen.queryByText('Safety check did not finish')).toBeNull();
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.queryByText('Accepted')).toBeNull();
+    expect(screen.getByText(/looked only for the safety problems that code can find/)).toBeTruthy();
+  });
+
+  it.each([
+    ['EXTRACTION_FAILED', 'Could not be read automatically', /The safety check did finish/],
+    ['SAFETY_CHECK_FAILED', 'Safety check did not finish', /looked only for the safety problems that code can find/],
+  ] as const)('says which half is missing when only one failed: %s', async (code, title, text) => {
+    await show(message({ status: 'NEEDS_REVIEW', isOwnTry: true, liveProblem: 'timeout', reasons: [{ code, message: 'x' }] }));
+    expect(screen.getByText(title)).toBeTruthy();
+    expect(screen.getByText(text)).toBeTruthy();
+  });
+
   it('marks a line accepted by PO reference', async () => {
     const copied = { value: '150', source: 'po', quote: 'haldi' } as const;
     const line = accepted({ acceptedByPoReference: true, copiedFields: ['unitPrice'], values: { ...decided().values, unitPrice: copied } });
@@ -251,6 +295,7 @@ describe('Try your own', () => {
   const samples = (changes: Partial<SamplePurchaseOrders> = {}): SamplePurchaseOrders => ({
     demoDate: '2026-12-23',
     liveLlm: false,
+    liveTriesPerVisitor: 5,
     purchaseOrders: [
       { number: 'PO-1', supplier: 'Suncrest Spices', currency: 'INR', lines, examples: [{ id: 'a', title: 'Matches', text: 'First example' }, { id: 'b', title: 'Late', text: 'Late example' }] },
       { number: 'PO-2', supplier: 'Threeleaf Labels', currency: 'INR', lines, examples: [{ id: 'c', title: 'Other', text: 'Second example' }] },
@@ -271,12 +316,13 @@ describe('Try your own', () => {
     expect(screen.getByText(/It counts as received on 23 Dec 2026/)).toBeTruthy();
   });
 
-  it('says when no live LLM is connected, and only then', async () => {
+  it('says where the text goes and how often, when a live LLM is connected', async () => {
     await show();
     expect(screen.getByText(/No live LLM is connected here/)).toBeTruthy();
     cleanup();
     await show(samples({ liveLlm: true }));
     expect(screen.queryByText(/No live LLM/)).toBeNull();
+    expect(screen.getByText(/Your own text is sent to Groq.* 5 times in 24 hours/)).toBeTruthy();
   });
 
   it('changes the example with the PO, but never replaces what the visitor wrote', async () => {
@@ -314,6 +360,15 @@ describe('Try your own', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('could not be reached');
     expect(text.value).toBe('Hello');
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Check this reply' }).disabled).toBe(false);
+  });
+
+  it('shows the limit message and keeps the text when the live tries are used up', async () => {
+    const text = await show(samples({ liveLlm: true }));
+    await userEvent.type(text, ' changed');
+    answer = () => ({ status: 429, body: { message: 'You have used your 5 live tries for 24 hours. The examples still work.' } });
+    await check();
+    expect((await screen.findByRole('alert')).textContent).toBe('You have used your 5 live tries for 24 hours. The examples still work.');
+    expect(text.value).toBe('First example changed');
   });
 
   it('says so when there are no sample POs', async () => {
