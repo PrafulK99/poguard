@@ -4,6 +4,8 @@
  * Usage: pnpm eval:b              dev emails
  *        pnpm eval:b --extra      extra dev emails
  *        pnpm eval:b --heldout    held-out emails: totals only, details in evals/results/private/
+ *
+ * Add --check to validate the whole file only. It calls no LLM, needs no key and saves nothing.
  */
 import { readFileSync } from 'node:fs';
 import {
@@ -17,10 +19,16 @@ import {
 import { createLiveProvider, resultsFolder, saveJson, stopAtDailyLimit } from './live.ts';
 import { formatRatio } from './score.ts';
 import { scoreCase, totalSetB, type CaseResult } from './score-set-b.ts';
-import { chooseSet, parseSetB } from './set-b-data.ts';
+import { checkReport, chooseSet, parseSetB } from './set-b-data.ts';
 
-const { name, cache, isPrivate } = chooseSet(process.argv.slice(2));
-const cases = parseSetB(readFileSync(new URL(`../set-b/${name}.jsonl`, import.meta.url), 'utf8'));
+const { name, cache, isPrivate, isCheck } = chooseSet(process.argv.slice(2));
+const file = readFileSync(new URL(`../set-b/${name}.jsonl`, import.meta.url), 'utf8');
+const { isValid, text } = checkReport(name, file);
+if (isCheck || !isValid) {
+  console.log(text);
+  process.exit(isValid ? 0 : 1);
+}
+const cases = parseSetB(file);
 const provider = createLiveProvider(cache);
 
 const runs: { result: CaseResult; extraction: unknown; safety: unknown }[] = [];

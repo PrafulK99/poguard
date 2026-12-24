@@ -210,6 +210,16 @@ Frozen on 24 Dec 2026, before any held-out run:
 
 Do not change these before the held-out run. The first held-out result is the one to report. If any of them changes later, say so beside the score.
 
+### Runner fix after the freeze
+
+Made on 24 Dec 2026, before any held-out result existed. Only the Set B runner and its tests in `evals/` changed. The prompts, extraction code and safety code are identical to the tag `phase-2-frozen`.
+
+- **The problem:** the runner rejected a valid label with `item: null`, used when the email names no item. Every other text field already allowed null.
+- **Scoring:** "no item" is correct only when a line was read without an item. If the line was missed, it is wrong.
+- **Pairing:** a named item still counts most. Lines without an item are paired by their other values, so two in one email are not mixed up.
+- **File check:** `--check` validates a whole file without calling an LLM. It lists every problem by line number and field name only, never email text or label values. A real run does the same check first.
+- **Effect on scores:** none. The cached `extraction-3` replies still give 17/20 on dev and 6/6 on dev-extra, with every case scored the same as before.
+
 ### Known limits
 
 Found before the freeze and left unfixed. Each needs the LLM to read the email wrongly, and code would not catch it. If the email also claims "as per PO", the PO values could then be copied and the line wrongly accepted. None has happened with the current code in the 26 dev and dev-extra emails.

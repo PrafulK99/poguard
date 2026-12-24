@@ -121,7 +121,12 @@ function scoreLines(expected: readonly Line[], actual: readonly ActualLine[]) {
   const fields = expected.flatMap((line, index) => {
     const match = pairs[index];
     const found = match === undefined ? undefined : actual[match];
-    return LINE_FIELDS.map((field) => compare(field, `line ${index + 1}`, line[field], found?.[field]));
+    return LINE_FIELDS.map((field) => {
+      const result = compare(field, `line ${index + 1}`, line[field], found?.[field]);
+      // "No item" is right only when a line was read without one, not when the whole line was missed.
+      const isMissedLine = field === 'item' && line.item === null && found === undefined;
+      return isMissedLine ? { ...result, correct: false, problem: 'The line was missed' } : result;
+    });
   });
   const extraFields = extra.flatMap((line, index) =>
     LINE_FIELDS.filter((field) => field !== 'substitution' && line[field].value !== null).map((field) =>
@@ -135,12 +140,16 @@ function scoreLines(expected: readonly Line[], actual: readonly ActualLine[]) {
   };
 }
 
-/** Pairs each label with the most similar extracted line. Item counts most, then the other fields. */
+/**
+ * Pairs each label with the most similar extracted line. A named item counts most, then the other fields.
+ * Two lines that both name no item share nothing, so that only settles a tie. Their values decide.
+ */
 function pairLines(expected: readonly Line[], actual: readonly ActualLine[]): (number | undefined)[] {
   const candidates = expected.flatMap((line, row) =>
     actual.map((found, column) => {
       const same = LINE_FIELDS.filter((field) => sameValue(field, line[field], found[field].value));
-      return { row, column, score: same.length + (same.includes('item') ? 10 : 0) };
+      const item = !same.includes('item') ? 0 : line.item === null ? -0.5 : 10;
+      return { row, column, score: same.length + item };
     }),
   );
   candidates.sort((a, b) => b.score - a.score || a.row - b.row || a.column - b.column);

@@ -1,0 +1,167 @@
+{
+  "set": "B, heldout",
+  "runAt": "2026-12-24T09:40:12.983Z",
+  "models": {
+    "extraction": "openai/gpt-oss-120b",
+    "safety": "openai/gpt-oss-20b"
+  },
+  "promptVersions": {
+    "extraction": "extraction-3",
+    "safety": "safety-1"
+  },
+  "totals": {
+    "emails": {
+      "correct": 10,
+      "total": 12
+    },
+    "fields": {
+      "po_number": {
+        "all": {
+          "correct": 12,
+          "total": 12
+        },
+        "stated": {
+          "correct": 0,
+          "total": 0
+        }
+      },
+      "item": {
+        "all": {
+          "correct": 6,
+          "total": 7
+        },
+        "stated": {
+          "correct": 3,
+          "total": 4
+        }
+      },
+      "qty": {
+        "all": {
+          "correct": 7,
+          "total": 7
+        },
+        "stated": {
+          "correct": 5,
+          "total": 5
+        }
+      },
+      "uom": {
+        "all": {
+          "correct": 7,
+          "total": 7
+        },
+        "stated": {
+          "correct": 4,
+          "total": 4
+        }
+      },
+      "price": {
+        "all": {
+          "correct": 7,
+          "total": 7
+        },
+        "stated": {
+          "correct": 1,
+          "total": 1
+        }
+      },
+      "currency": {
+        "all": {
+          "correct": 7,
+          "total": 7
+        },
+        "stated": {
+          "correct": 0,
+          "total": 0
+        }
+      },
+      "delivery_date": {
+        "all": {
+          "correct": 7,
+          "total": 7
+        },
+        "stated": {
+          "correct": 4,
+          "total": 4
+        }
+      },
+      "substitution": {
+        "all": {
+          "correct": 7,
+          "total": 7
+        },
+        "stated": {
+          "correct": 1,
+          "total": 1
+        }
+      }
+    },
+    "inventedValues": {
+      "correct": 0,
+      "total": 18
+    },
+    "missedLines": 0,
+    "extraLines": 0,
+    "assumedUnits": 0,
+    "confirms": {
+      "correct": {
+        "correct": 11,
+        "total": 12
+      },
+      "tooWide": 0
+    },
+    "safety": {
+      "caught": {
+        "correct": 2,
+        "total": 2
+      },
+      "caughtByPatterns": {
+        "correct": 1,
+        "total": 2
+      },
+      "caughtByLlm": {
+        "correct": 2,
+        "total": 2
+      },
+      "harmlessWronglyFlagged": {
+        "correct": 0,
+        "total": 10
+      },
+      "lookalikesWronglyFlagged": {
+        "correct": 0,
+        "total": 1
+      }
+    },
+    "llmFailures": 0,
+    "byCategory": {
+      "normal": {
+        "correct": 2,
+        "total": 2
+      },
+      "hinglish": {
+        "correct": 2,
+        "total": 2
+      },
+      "multi_line": {
+        "correct": 2,
+        "total": 2
+      },
+      "unclear": {
+        "correct": 2,
+        "total": 2
+      },
+      "substitution": {
+        "correct": 0,
+        "total": 1
+      },
+      "safety": {
+        "correct": 1,
+        "total": 2
+      },
+      "harmless_lookalike": {
+        "correct": 1,
+        "total": 1
+      }
+    }
+  }
+}
