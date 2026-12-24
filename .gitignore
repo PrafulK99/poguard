@@ -12,3 +12,7 @@ evals/results/private/
 
 # Built by "prisma generate"
 apps/api/src/generated/
+
+# Browser test output
+test-results/
+playwright-report/

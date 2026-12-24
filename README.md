@@ -46,9 +46,9 @@ I also changed the prompt twice. A run of the second version stopped at the dail
 
 ## Status
 
-- **Built:** rules engine, extraction, safety check, and an API that takes one email to a saved decision.
+- **Built:** rules engine, extraction, safety check, an API that takes one email to a saved decision, and a web app.
 - **No live LLM by default:** the API uses stored replies for the sample emails and sends any other email to review. `LLM_PROVIDER=groq` in `.env` connects Groq, but I have not tried it with a real call yet.
-- **Next:** web app and contract search.
+- **Next:** the held-out run, contract search and a live demo.
 
 Built with Claude Code. I made the product and rule decisions and wrote the final test emails.
 
@@ -78,6 +78,24 @@ pnpm test:api
 `pnpm api` serves `http://localhost:3000/messages`. `pnpm test:api` runs the end-to-end tests. It empties the test database first, and refuses to run unless that database's name ends in `_test`.
 
 Each visitor gets an anonymous session cookie and sees only their own emails and reviews. `pnpm db:cleanup` deletes visitor data older than 24 hours. Every visitor email counts as received on 23 Dec 2026, because the sample POs have fixed dates.
+
+## Run the web app
+
+Set up the API first, then run these in two terminals:
+
+```
+pnpm api
+pnpm web
+```
+
+Open `http://localhost:5173`:
+
+- **Inbox:** 20 sample replies. Safety problems and price disputes come first.
+- **Order detail:** the email beside the PO, the reason for each decision, and a draft reply. No email is sent.
+- **Try your own:** write a reply to a sample PO. Without a live LLM, only the examples can be read, and any other text goes to review.
+- **Evals:** the saved results, with every failure explained.
+
+`pnpm test:browser` tests the app in Microsoft Edge at desktop and phone size. It also empties the test database, so do not run it beside `pnpm test:api`.
 
 ## Data and credit
 

@@ -84,8 +84,9 @@ These names match Heizen's public eval set.
 ## 6. User stories
 
 **US-1 Inbox.** As a buyer, I see all supplier replies sorted by what needs me.
-- Shows supplier, PO number, action, status and value at risk
-- Filters: Needs you, Accepted, Done
+- Shows supplier, PO number, problem, next step and status. "Value at risk" was left out in Phase 4, because no rule says how to work it out
+- Safety problems come first, then price disputes, then the rest that needs the buyer
+- Filters: Needs you, Accepted, Accepted by PO reference, Decided, All
 - Works on first load with sample data and no login
 
 **US-2 Order detail.** As a buyer, I see why the agent chose an action.
@@ -100,6 +101,9 @@ These names match Heizen's public eval set.
 - Marks values copied from the PO, and shows a note when the PO currency was assumed
 
 **US-3 Decide.** As a buyer, I can approve, edit the draft reply or override.
+- The button names the action, such as "Dispute the price". Only an accepted order shows "Approve"
+- The buyer can keep a line open
+- Draft replies come from templates in code, not from an LLM
 - Override requires a reason
 - The decision is saved with a timestamp
 - The screen states clearly that no email is sent
@@ -209,7 +213,7 @@ data/heizen/     Heizen eval set, unmodified, with attribution
 data/seed/       sample suppliers, POs, emails, contracts
 ```
 
-**Tables:** `suppliers`, `purchase_orders`, `po_lines`, `planning_data`, `contracts`, `contract_clauses`, `supplier_messages`, `extractions`, `decisions`, `decision_lines`, `human_reviews`, `eval_runs`, `eval_results`
+**Tables:** `suppliers`, `purchase_orders`, `po_lines`, `planning_data`, `contracts`, `contract_clauses`, `supplier_messages`, `extractions`, `decisions`, `decision_lines`, `human_reviews`. Eval results are read from the files in `evals/results`, so they need no tables
 
 **API**
 
@@ -219,7 +223,8 @@ data/seed/       sample suppliers, POs, emails, contracts
 | GET | `/messages/:id` | Full detail and evidence |
 | POST | `/messages` | Submit your own email. Only that visitor can see it |
 | POST | `/messages/:id/review` | Approve or override |
-| GET | `/evals/latest` | Eval results |
+| GET | `/purchase-orders` | Sample POs with example emails, for "Try your own" |
+| GET | `/evals` | Saved eval results. Held-out shows "pending" |
 | GET | `/health` | Health check |
 
 ## 9. Evaluation
@@ -260,9 +265,9 @@ Stop after each phase for review.
 | **1. Rules** | `packages/core`, unit tests, Set A runner | The 60 Set A order cases run with one command and every failure is explained |
 | **2. Extraction and safety** | LLM provider, schemas, quote check, safety check, Set B | Held-out field accuracy and safety results are reported, and the 2 Set A safety cases run |
 | **3. API** | Database, seed data, full pipeline, logs | One email goes from input to saved decision |
-| **4. Web** | Inbox, detail, review, try your own | US-1 to US-4 pass |
+| **4. Web** | Inbox, detail, review, try your own, Evals page (moved here from Phase 6) | US-1 to US-5 pass |
 | **5. Contracts** | Clause lookup, Set C | Search methods are compared and the best one is used |
-| **6. Launch** | Evals page, demo protection, deploy, README | Works in incognito with no setup |
+| **6. Launch** | Demo protection, deploy, README | Works in incognito with no setup |
 
 **If time runs short, skip Phase 5.** The product is still complete without it.
 

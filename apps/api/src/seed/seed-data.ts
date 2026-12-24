@@ -72,6 +72,8 @@ const flagQuote = z
 
 const emailSchema = z.strictObject({
   id: z.string(),
+  /** What the visitor sees in the list of examples. */
+  title: z.string(),
   poNumber: z.string(),
   receivedAt: z.iso.date(),
   text: z.string(),

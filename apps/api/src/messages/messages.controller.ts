@@ -10,10 +10,11 @@ import {
   Query,
 } from '@nestjs/common';
 import { z } from 'zod';
+import { FILTERS } from '../contract.ts';
 import { DEMO_DATE } from '../demo-date.ts';
 import { VisitorId } from '../visitor.ts';
 import { ZodPipe } from '../zod-pipe.ts';
-import { FILTERS, Inbox } from './inbox.ts';
+import { Inbox } from './inbox.ts';
 import { Pipeline } from './pipeline.ts';
 import { reviewSchema, Reviews, type ReviewInput } from './reviews.ts';
 

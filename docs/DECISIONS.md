@@ -183,6 +183,9 @@ These were chosen under that rule, not decided one by one. None affects a Set A 
 | E32 | The box or pack unit in E20 | Not settled from the PO. It stays `NEEDS_REVIEW` |
 | E33 | A visitor's cookie is missing or damaged | The visitor gets a new one and starts with an empty history |
 | E34 | A visitor reviews their email just before the cleanup deletes it | The review goes too, however new it is |
+| E35 | The buyer keeps a line open | It counts as their one review of the email. The order moves to "Decided" but is labelled "Kept open", never accepted |
+| E36 | A draft reply for an order that is not fully accepted | It says that we cannot accept yet, and asks about each problem. It uses PO item names and checked values, never the supplier's wording |
+| E37 | The email asks for new bank details | The draft always refuses, even if the buyer accepts every line |
 
 `lines` holds each line as the email names it, such as `"1"` or `"A-1"`. Code matches it to a PO line number or item, so the LLM never picks the PO line.
 
@@ -215,10 +218,10 @@ Found before the freeze and left unfixed. Each needs the LLM to read the email w
 - **A small count in words with no unit:** "only two labels". With a unit, as in "ten rolls", it is caught.
 - **A quantity that looks like a line number or line count:** "label line 12" or "the 5 items".
 - **A value on the wrong line or in the wrong field:** code checks that some line holds each value, not that it is the right one.
-- **A dispatch date read as a delivery date:** a line then holds the date, so E22 does not fire.
+- **A dispatch date read as a delivery date:** a line then holds the date, so the check for unread dates finds nothing.
 - **A claim that is not a confirmation:** "we cannot supply as per PO" or "we will tell you if everything is confirmed".
 - **"All" used for something else:** "we confirm 1000 at 150 and all documents will follow" still counts as the whole order, so other PO lines could be copied.
-- **A misspelt or unlisted unit:** "300 rols" is assumed to be `EA`. This one does not need an "as per PO" claim.
+- **A misspelt or unlisted unit:** "300 rols" is assumed to be pieces. This one does not need an "as per PO" claim.
 
 ## 6. Phase 3 safeguards and open points
 
@@ -234,3 +237,14 @@ To settle in Phase 6:
 - Nothing runs the cleanup yet. Schedule `pnpm db:cleanup`, for example every hour. Until it runs, older data stays.
 - The cookie is sent only within one site. If the web app and the API are on different domains, the web app must pass API requests through its own domain.
 - There is no rate limit or daily cap yet, so do not turn on Groq in public. On the free tier, one request can also wait several minutes when the limit is reached.
+
+## 7. Phase 4 web app
+
+- **Wording for the buyer:** the user is the buyer, so `ESCALATE_BUYER` shows as "Your decision" when it is needed and "Keep open" when it is chosen. The codes do not change.
+- **"Approve" is only for an accepted order.** Any other suggestion shows its own action on the button. The API still stores both as `APPROVE`, which means agreeing with the actions shown.
+- **Prices in our own text** show ₹ and at least two decimals. A price with more decimals keeps them, so a difference is never hidden. The rule texts come from the frozen engine and show plain numbers, such as "from 12 to 12.2".
+- **Clean samples:** 6 of the 20 sample emails were added so that the inbox also shows normal orders. Their stored replies were written for the demo and did not come from an LLM, like those of the other samples. They are demo data, not a test of how well POGuard reads.
+- **Evals page:** it reads a fixed list of files in `evals/results`. Every failure needs an explanation, or the API does not start. Held-out shows "Pending", and Set C is left out until it exists.
+- **Browser tests** use the Edge that Windows already has, the test database and stored replies. Do not run them beside `pnpm test:api`, because both empty that database.
+
+The web app reaches the API through its own address (`/api`), so the visitor cookie works. Phase 6 needs the same on the live site.

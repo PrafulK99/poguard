@@ -30,6 +30,7 @@ export {
   type SafetyFlag,
 } from './safety.ts';
 export { decideOrder } from './order/decide-order.ts';
+export { draftReply, type DraftInput, type DraftLine } from './order/draft-reply.ts';
 export type {
   EmailReasonCode,
   LineDecision,

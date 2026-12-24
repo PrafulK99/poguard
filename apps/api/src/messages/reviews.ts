@@ -19,11 +19,20 @@ const actionsSchema = z
   .refine((actions) => new Set(actions).size === actions.length, 'must not repeat an action')
   .refine((actions) => !actions.includes('ACCEPT') || actions.length === 1, 'ACCEPT must be the only action');
 
+/** The draft as the buyer left it. It is saved, never sent. */
+const reply = z
+  .string()
+  .trim()
+  .max(4_000)
+  .refine((text) => !text.includes('\0'), 'must be plain text')
+  .optional();
+
 export const reviewSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('APPROVE') }),
+  z.strictObject({ kind: z.literal('APPROVE'), reply }),
   z.strictObject({
     kind: z.literal('OVERRIDE'),
-    reason: z.string().trim().min(1).max(1_000),
+    reason: z.string().trim().min(1).max(1_000).refine((text) => !text.includes('\0'), 'must be plain text'),
+    reply,
     lines: z
       .array(z.strictObject({ lineNo: z.int().positive(), actions: actionsSchema }))
       .min(1)
@@ -60,6 +69,7 @@ export class Reviews {
           visitorId,
           kind: review.kind,
           reason: review.kind === 'OVERRIDE' ? review.reason : null,
+          reply: review.reply || null,
           outcome: toJson(outcome),
         },
       });

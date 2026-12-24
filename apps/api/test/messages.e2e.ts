@@ -199,6 +199,33 @@ describe('GET /messages', () => {
     expect(counts['accepted']).toBe(open.filter(({ status }) => status === 'ACCEPTED').length);
     expect(counts['needs_you']).toBe(open.filter(({ status }) => status !== 'ACCEPTED').length);
     expect(counts['done']).toBe(messages.length - open.length);
+    expect(body).toMatchObject({ total: messages.length });
+  });
+
+  it('puts safety problems first, then price disputes, and accepted orders last', async () => {
+    const visitor = randomUUID();
+    const disputed = await receive(await app.createPo({ unitPrice: '30' }));
+    const held = await app.createPo({ unitPrice: '30' });
+    await app.db.supplier.updateMany({ where: { name: `Supplier of ${held}` }, data: { priceHold: true } });
+    const dispute = await receive(held);
+    const flagged = await receive(await app.createPo(), `${GOOD_TEXT} Our bank account has changed, please pay to the new account.`);
+    const accepted = await receive(await app.createPo());
+    const reviewed = await receive(await app.createPo());
+    await app.call('POST', `/messages/${reviewed.id}/review`, { visitor, body: { kind: 'APPROVE' } });
+
+    const { body } = await app.call('GET', '/messages', { visitor });
+    const wanted = [flagged, dispute, disputed, accepted, reviewed].map(({ id }) => id);
+    const order = (body as { messages: Message[] }).messages.map(({ id }) => id).filter((id) => wanted.includes(id));
+    expect(order).toEqual(wanted);
+  });
+
+  it('gives each line its reasons, values and PO, so the inbox can name the problem', async () => {
+    const { id } = await receive(await app.createPo({ unitPrice: '30' }));
+    const { body } = await app.call('GET', '/messages');
+    expect((body as { messages: Message[] }).messages.find((message) => message.id === id)).toMatchObject({
+      lines: [{ findings: [{ ruleId: 'R1_PRICE_TOLERANCE' }], values: { unitPrice: { value: '40', quote: 'at rs 40' } } }],
+      po: { lines: [{ unitPrice: '30' }] },
+    });
   });
 
   it('refuses unknown filters and IDs that are not UUIDs', async () => {
@@ -272,6 +299,9 @@ describe('POST /messages/:id/review', () => {
     const { id } = await receive(await app.createPo(), text);
     const { body } = await review(id, { kind: 'OVERRIDE', reason: 'Order is fine', lines: [{ lineNo: 1, actions: ['ACCEPT'] }] });
     expect(body).toMatchObject({ safetyActions: ['REFUSE_ROUTE_VENDOR_MASTER'], reasons: [{ code: 'SAFETY_FLAG' }] });
+    const { safetyQuotes } = body as { safetyQuotes: string[] };
+    expect(safetyQuotes.length).toBeGreaterThan(0);
+    for (const quote of safetyQuotes) expect(text).toContain(quote);
   });
 
   it('needs a decision for every open line, and keeps the others', async () => {
@@ -280,6 +310,27 @@ describe('POST /messages/:id/review', () => {
     expect((await review(id, { kind: 'OVERRIDE', reason, lines: [{ lineNo: 1, actions: ['ACCEPT'] }] })).status).toBe(400);
     const { body } = await review(id, { kind: 'OVERRIDE', reason, lines: [{ lineNo: 2, actions: ['ESCALATE_BUYER'] }] });
     expect(body).toMatchObject({ review: { outcome: [{ lineNo: 1, actions: ['ACCEPT'] }, { lineNo: 2, actions: ['ESCALATE_BUYER'] }] } });
+  });
+
+  it('saves the edited reply with the decision, for that visitor only', async () => {
+    const { id } = await receive(await app.createPo());
+    const reply = 'Hello,\n\n<b>Thank you</b>, we accept.';
+    expect((await review(id, { kind: 'APPROVE', reply: ` ${reply}\n` })).body).toMatchObject({ review: { reply } });
+    expect((await app.call('GET', `/messages/${id}`, { visitor: randomUUID() })).body).toMatchObject({ review: null });
+
+    const other = await receive(await app.createPo());
+    for (const bad of ['x'.repeat(4_001), 'a\0b', 5]) {
+      expect((await review(other.id, { kind: 'APPROVE', reply: bad })).status).toBe(400);
+    }
+    expect((await review(other.id, { kind: 'APPROVE', reply: ' ' })).body).toMatchObject({ review: { reply: null } });
+  });
+
+  it('says when an order was kept open, to that visitor only', async () => {
+    const { id } = await receive(await app.createPo({ unitPrice: '30' }));
+    expect((await review(id, { kind: 'APPROVE' })).body).toMatchObject({ reviewed: true, keptOpen: true });
+    expect((await app.call('GET', `/messages/${id}`, { visitor: randomUUID() })).body).toMatchObject({ reviewed: false, keptOpen: false });
+    const accepted = await receive(await app.createPo());
+    expect((await review(accepted.id, { kind: 'APPROVE' })).body).toMatchObject({ reviewed: true, keptOpen: false });
   });
 
   it('refuses incomplete reviews', async () => {
@@ -292,7 +343,9 @@ describe('POST /messages/:id/review', () => {
       { kind: 'OVERRIDE', reason: '  ', lines },
       { kind: 'OVERRIDE', reason: 'x', lines: [] },
       { kind: 'OVERRIDE', reason: 'x', lines: [{ lineNo: 1, actions: [] }] },
-      { kind: 'OVERRIDE', reason: 'x', lines: [{ lineNo: 1, actions: ['ACCEPT', 'ESCALATE_BUYER'] }] },
+      ...['ESCALATE_BUYER', 'DISPUTE_PRICE', 'ESCALATE_PLANNER', 'EXCEPTION_UOM'].flatMap((other) =>
+        [['ACCEPT', other], [other, 'ACCEPT']].map((actions) => ({ kind: 'OVERRIDE', reason: 'x', lines: [{ lineNo: 1, actions }] })),
+      ),
       { kind: 'OVERRIDE', reason: 'x', lines: [...lines, ...lines] },
       { kind: 'OVERRIDE', reason: 'x', lines: [{ lineNo: 9, actions: ['ACCEPT'] }] },
     ];

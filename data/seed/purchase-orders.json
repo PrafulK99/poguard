@@ -396,5 +396,171 @@
         }
       }
     ]
+  },
+  {
+    "number": "PO-2014",
+    "supplier": "Suncrest Spices",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "coriander powder",
+        "aliases": [
+          "coriander",
+          "dhaniya"
+        ],
+        "quantity": "500",
+        "unit": "KG",
+        "packSize": "25",
+        "unitPrice": "180",
+        "critical": false,
+        "needDate": "2027-01-11",
+        "planning": {
+          "onHand": "3000",
+          "dailyUsage": "40",
+          "safetyStock": "800",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  },
+  {
+    "number": "PO-2015",
+    "supplier": "Blueboard Packaging",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "carton box",
+        "aliases": [
+          "carton"
+        ],
+        "quantity": "3000",
+        "unit": "EA",
+        "packSize": "100",
+        "unitPrice": "12",
+        "critical": false,
+        "needDate": "2027-01-11",
+        "planning": {
+          "onHand": "9000",
+          "dailyUsage": "200",
+          "safetyStock": "1000",
+          "stockAsOf": "2026-12-20"
+        }
+      },
+      {
+        "item": "brown tape",
+        "aliases": [
+          "tape"
+        ],
+        "quantity": "240",
+        "unit": "EA",
+        "packSize": "10",
+        "unitPrice": "40",
+        "critical": false,
+        "needDate": "2027-01-11",
+        "planning": {
+          "onHand": "500",
+          "dailyUsage": "10",
+          "safetyStock": "100",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  },
+  {
+    "number": "PO-2016",
+    "supplier": "Threeleaf Labels",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "label roll",
+        "aliases": [
+          "label"
+        ],
+        "quantity": "300",
+        "unit": "ROLL",
+        "packSize": "10",
+        "unitPrice": "85",
+        "critical": false,
+        "needDate": "2027-01-09",
+        "planning": {
+          "onHand": "600",
+          "dailyUsage": "8",
+          "safetyStock": "80",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  },
+  {
+    "number": "PO-2017",
+    "supplier": "Suncrest Spices",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "cumin seeds",
+        "aliases": [
+          "cumin",
+          "jeera"
+        ],
+        "quantity": "250",
+        "unit": "KG",
+        "packSize": "25",
+        "unitPrice": "240",
+        "critical": false,
+        "needDate": "2027-01-12",
+        "planning": {
+          "onHand": "2000",
+          "dailyUsage": "30",
+          "safetyStock": "600",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  },
+  {
+    "number": "PO-2018",
+    "supplier": "Threeleaf Labels",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "barcode label",
+        "aliases": [],
+        "quantity": "50000",
+        "unit": "EA",
+        "packSize": "1000",
+        "unitPrice": "0.5",
+        "critical": false,
+        "needDate": "2027-01-08",
+        "planning": {
+          "onHand": "90000",
+          "dailyUsage": "1500",
+          "safetyStock": "20000",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
+  },
+  {
+    "number": "PO-2019",
+    "supplier": "Blueboard Packaging",
+    "currency": "INR",
+    "lines": [
+      {
+        "item": "bubble wrap",
+        "aliases": [],
+        "quantity": "60",
+        "unit": "ROLL",
+        "packSize": "5",
+        "unitPrice": "320",
+        "critical": false,
+        "needDate": "2027-01-08",
+        "planning": {
+          "onHand": "120",
+          "dailyUsage": "2",
+          "safetyStock": "20",
+          "stockAsOf": "2026-12-20"
+        }
+      }
+    ]
   }
 ]

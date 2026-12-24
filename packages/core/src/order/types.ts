@@ -114,6 +114,8 @@ export interface LineDecision {
   readonly values: Readonly<Partial<Record<ValueField, SourcedValue>>>;
   /** The item offered instead, if any. */
   readonly substitute: string | null;
+  /** Everything the email said about this line, with quotes. More than one for a split delivery. */
+  readonly stated: readonly CheckedLine[];
   /** Values copied from the PO because the supplier confirmed "as per PO". */
   readonly copiedFields: readonly ValueField[];
   /** Accepted, but at least one value was copied and not stated by the supplier. */

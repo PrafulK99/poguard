@@ -1,11 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { PurchaseOrder } from '@poguard/core';
+import type { SafetyResult } from '@poguard/llm';
+import { FILTERS, type Filter, type MessageDetail, type MessageList, type MessageSummary, type Review } from '../contract.ts';
 import { toIsoDate, type Database } from '../database.ts';
 import { DEMO_DATE } from '../demo-date.ts';
 import type { Prisma } from '../generated/prisma/client.ts';
+import { findPurchaseOrder } from '../purchase-orders.ts';
 import { DATABASE } from '../tokens.ts';
-
-export const FILTERS = ['needs_you', 'accepted', 'done', 'accepted_by_po_reference'] as const;
-export type Filter = (typeof FILTERS)[number];
+import { byUrgency } from './urgency.ts';
 
 const PAGE_SIZE = 100;
 
@@ -23,6 +25,14 @@ const visibleTo = (visitorId: string): Prisma.SupplierMessageWhereInput => ({
   OR: [{ visitorId: null }, { visitorId }],
 });
 
+const withDecision = (visitorId: string) =>
+  ({
+    purchaseOrder: { include: { supplier: true } },
+    decision: { include: { lines: { orderBy: { lineNo: 'asc' } } } },
+    reviews: { where: { visitorId } },
+  }) as const satisfies Prisma.SupplierMessageInclude;
+type Row = Prisma.SupplierMessageGetPayload<{ include: ReturnType<typeof withDecision> }>;
+
 @Injectable()
 export class Inbox {
   readonly #db: Database;
@@ -31,55 +41,39 @@ export class Inbox {
     this.#db = db;
   }
 
-  async list(visitorId: string, filter: Filter | undefined) {
+  /** The newest 100, with the most urgent first. */
+  async list(visitorId: string, filter: Filter | undefined): Promise<MessageList> {
     const visible = visibleTo(visitorId);
     const filters = filtersFor(visitorId);
     const matching = (name: Filter) => ({ AND: [visible, filters[name]] });
     // One snapshot, so the counts always agree with the list.
-    const [rows, ...counts] = await this.#db.$transaction(
+    const [rows, total, ...counts] = await this.#db.$transaction(
       [
         this.#db.supplierMessage.findMany({
           where: filter === undefined ? visible : matching(filter),
           orderBy: { seq: 'desc' },
           take: PAGE_SIZE,
-          include: {
-            purchaseOrder: { include: { supplier: true } },
-            decision: { include: { lines: { orderBy: { lineNo: 'asc' } } } },
-            reviews: { where: { visitorId } },
-          },
+          include: withDecision(visitorId),
         }),
+        this.#db.supplierMessage.count({ where: visible }),
         ...FILTERS.map((name) => this.#db.supplierMessage.count({ where: matching(name) })),
       ],
       { isolationLevel: 'RepeatableRead' },
     );
+    const messages = await Promise.all(rows.map((row) => this.#summary(row)));
     return {
       demoDate: DEMO_DATE,
-      counts: Object.fromEntries(FILTERS.map((name, index) => [name, counts[index]])),
-      messages: rows.map((row) => ({
-        id: row.id,
-        poNumber: row.purchaseOrder.number,
-        supplier: row.purchaseOrder.supplier.name,
-        receivedAt: toIsoDate(row.receivedAt),
-        isOwnTry: row.visitorId !== null,
-        ...statusOf(row.decision),
-        reviewed: row.reviews.length > 0,
-        safetyActions: row.decision?.safetyActions ?? [],
-        lineActions: row.decision?.lines.map(({ lineNo, status, actions }) => ({ lineNo, status, actions })) ?? [],
-        hasLineAcceptedByPoReference: row.decision?.lines.some((line) => line.acceptedByPoReference) ?? false,
-      })),
+      counts: Object.fromEntries(FILTERS.map((name, index) => [name, counts[index]])) as Record<Filter, number>,
+      total,
+      messages: messages.sort(byUrgency),
     };
   }
 
   /** Null when it does not exist or belongs to another visitor. The two must look the same. */
-  async find(id: string, visitorId: string) {
+  async find(id: string, visitorId: string): Promise<MessageDetail | null> {
     const row = await this.#db.supplierMessage.findFirst({
       where: { AND: [{ id }, visibleTo(visitorId)] },
-      include: {
-        purchaseOrder: { include: { supplier: true } },
-        extraction: true,
-        decision: { include: { lines: { orderBy: { lineNo: 'asc' } } } },
-        reviews: { where: { visitorId } },
-      },
+      include: { ...withDecision(visitorId), extraction: true },
     });
     if (row === null) return null;
     const laterReplies =
@@ -89,55 +83,84 @@ export class Inbox {
           })
         : 0;
     const { decision, extraction } = row;
-    const review = row.reviews[0] ?? null;
+    const review = row.reviews[0];
+    return {
+      ...(await this.#summary(row)),
+      text: row.text,
+      hasLaterReply: laterReplies > 0,
+      safetyQuotes: extraction ? quotesIn(extraction.safety) : [],
+      notes: fromJson(decision?.notes ?? []),
+      unmatched: fromJson(decision?.unmatched ?? []),
+      review: review
+        ? {
+            kind: review.kind,
+            reason: review.reason,
+            reply: review.reply,
+            outcome: fromJson<Review['outcome']>(review.outcome),
+            createdAt: review.createdAt.toISOString(),
+          }
+        : null,
+      log:
+        decision && extraction
+          ? {
+              decidedAt: decision.createdAt.toISOString(),
+              latencyMs: decision.latencyMs,
+              rulesVersion: decision.rulesVersion,
+              llmProvider: extraction.provider,
+              extraction: {
+                status: extraction.status,
+                problem: extraction.problem,
+                model: extraction.extractionModel,
+                promptVersion: extraction.extractionPrompt,
+                result: fromJson(extraction.result),
+              },
+              safety: {
+                model: extraction.safetyModel,
+                promptVersion: extraction.safetyPrompt,
+                result: extraction.safety,
+              },
+              llmCalls: extraction.llmCalls,
+            }
+          : null,
+    };
+  }
+
+  /** A message with no decision was interrupted. It needs a person, and must never look accepted. */
+  async #summary({ decision, ...row }: Row): Promise<MessageSummary> {
     return {
       id: row.id,
       poNumber: row.purchaseOrder.number,
       supplier: row.purchaseOrder.supplier.name,
       receivedAt: toIsoDate(row.receivedAt),
       isOwnTry: row.visitorId !== null,
-      text: row.text,
-      ...statusOf(decision),
-      hasLaterReply: laterReplies > 0,
+      status: decision?.status ?? 'NEEDS_REVIEW',
+      finished: decision !== null,
+      reviewed: row.reviews.length > 0,
+      keptOpen: row.reviews.some(({ outcome }) =>
+        fromJson<Review['outcome']>(outcome).some(({ actions }) => actions.includes('ESCALATE_BUYER')),
+      ),
       safetyActions: decision?.safetyActions ?? [],
-      reasons: decision?.reasons ?? [],
-      notes: decision?.notes ?? [],
+      reasons: fromJson(decision?.reasons ?? []),
       lines:
-        decision?.lines.map(({ messageId: _messageId, detail, ...line }) => ({ ...line, ...(detail as object) })) ?? [],
-      unmatched: decision?.unmatched ?? [],
-      po: decision?.poSnapshot ?? null,
-      review: review && {
-        kind: review.kind,
-        reason: review.reason,
-        outcome: review.outcome,
-        createdAt: review.createdAt,
-      },
-      log: decision &&
-        extraction && {
-          decidedAt: decision.createdAt,
-          latencyMs: decision.latencyMs,
-          rulesVersion: decision.rulesVersion,
-          llmProvider: extraction.provider,
-          extraction: {
-            status: extraction.status,
-            problem: extraction.problem,
-            model: extraction.extractionModel,
-            promptVersion: extraction.extractionPrompt,
-            result: extraction.result,
-          },
-          safety: {
-            model: extraction.safetyModel,
-            promptVersion: extraction.safetyPrompt,
-            result: extraction.safety,
-          },
-          llmCalls: extraction.llmCalls,
-        },
+        decision?.lines.map(({ messageId: _messageId, detail, ...line }) =>
+          fromJson<MessageSummary['lines'][number]>({ ...line, ...(detail as object) }),
+        ) ?? [],
+      po: decision ? fromJson<PurchaseOrder>(decision.poSnapshot) : await this.#currentPo(row.purchaseOrder.number),
     };
+  }
+
+  /** With no decision there is no snapshot, but the buyer still needs the PO to decide by hand. */
+  async #currentPo(number: string): Promise<PurchaseOrder> {
+    const stored = await findPurchaseOrder(this.#db, number);
+    if (stored === null) throw new Error(`PO ${number} is missing`);
+    return stored.order;
   }
 }
 
-/** A message with no decision was interrupted. It needs a person, and must never look accepted. */
-const statusOf = (decision: { readonly status: string } | null) => ({
-  status: decision?.status ?? 'NEEDS_REVIEW',
-  finished: decision !== null,
-});
+const quotesIn = (safety: unknown): string[] => {
+  const { evidence } = fromJson<Pick<SafetyResult, 'evidence'>>(safety);
+  return [...new Set(evidence.flatMap(({ quote, quoteInEmail }) => (quote !== null && quoteInEmail ? [quote] : [])))];
+};
+
+/** Only our own code writes these columns, from the same types. */
+const fromJson = <T>(value: unknown) => value as T;
